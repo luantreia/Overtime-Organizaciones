@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { Link } from 'react-router-dom';
 import { useFiltrosURL } from '../../../shared/hooks/useFiltrosURL';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
@@ -70,12 +71,7 @@ const CompetenciasOrgPage = () => {
   };
 
   if (!organizacionSeleccionada) {
-    return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-12 text-center">
-        <h1 className="text-xl font-semibold text-slate-900">Seleccioná una organización</h1>
-        <p className="mt-2 text-sm text-slate-500">Elegí una organización para gestionar sus competencias.</p>
-      </div>
-    );
+    return <SinOrganizacion />;
   }
 
   return (
@@ -237,7 +233,9 @@ const CompetenciasOrgPage = () => {
             return (
               <>
                 {total === 0 ? (
-                  <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">Sin competencias</p>
+                  <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-600">
+                    Todavía no hay competencias. Creá la primera con el formulario de arriba: después le agregás temporadas, equipos y fases.
+                  </p>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2">
                     {pageItems.map((c) => (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { Link } from 'react-router-dom';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import { listCompetenciasByOrganizacion, getCompetenciaDetalle, type BackendCompetencia } from '../../competencias/services/competenciasService';
@@ -230,12 +231,7 @@ const DashboardOrgPage = () => {
   }, [competencias]);
 
   if (!organizacionSeleccionada) {
-    return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-12 text-center">
-        <h1 className="text-xl font-semibold text-slate-900">Seleccioná una organización</h1>
-        <p className="mt-2 text-sm text-slate-500">Elegí una organización para ver su panel.</p>
-      </div>
-    );
+    return <SinOrganizacion />;
   }
 
   return (
@@ -276,7 +272,11 @@ const DashboardOrgPage = () => {
         {loadingCompetencias ? (
           <p className="text-sm text-slate-500">Cargando…</p>
         ) : competencias.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">Sin competencias</p>
+          <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-600">
+            <p className="font-semibold text-slate-900">Todavía no creaste ninguna competencia</p>
+            <p className="mt-1">Una competencia es tu liga o torneo. Adentro le agregás temporadas, equipos y fases, y desde ahí se genera el fixture.</p>
+            <Link to="/competencias" className="mt-3 inline-flex rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Crear mi primera competencia</Link>
+          </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {competencias.slice(0, 4).map((c) => (

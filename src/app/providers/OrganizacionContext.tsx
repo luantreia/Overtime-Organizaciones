@@ -6,6 +6,8 @@ type OrganizacionContextValue = {
   organizaciones: Organizacion[];
   organizacionSeleccionada: Organizacion | null;
   loading: boolean;
+  /** Falló la carga (no es lo mismo que no tener organizaciones). */
+  error: boolean;
   seleccionarOrganizacion: (organizacionId: string) => void;
   recargarOrganizaciones: () => Promise<void>;
 };
@@ -18,10 +20,12 @@ export const OrganizacionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [organizaciones, setOrganizaciones] = useState<Organizacion[]>([]);
   const [organizacionSeleccionada, setOrganizacionSeleccionada] = useState<Organizacion | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState(false);
 
   const cargarOrganizaciones = useCallback(async () => {
     try {
       setLoading(true);
+      setError(false);
       const organizacionesUsuario = await getOrganizacionesDelUsuario();
       setOrganizaciones(organizacionesUsuario);
 
@@ -37,6 +41,7 @@ export const OrganizacionProvider: React.FC<{ children: React.ReactNode }> = ({ 
       setOrganizacionSeleccionada(organizacionesUsuario[0] ?? null);
     } catch (error) {
       console.error('Error cargando organizaciones', error);
+      setError(true);
       setOrganizaciones([]);
       setOrganizacionSeleccionada(null);
     } finally {
@@ -66,10 +71,11 @@ export const OrganizacionProvider: React.FC<{ children: React.ReactNode }> = ({ 
       organizaciones,
       organizacionSeleccionada,
       loading,
+      error,
       seleccionarOrganizacion,
       recargarOrganizaciones: cargarOrganizaciones,
     }),
-    [organizaciones, organizacionSeleccionada, loading, seleccionarOrganizacion, cargarOrganizaciones]
+    [organizaciones, organizacionSeleccionada, loading, error, seleccionarOrganizacion, cargarOrganizaciones]
   );
 
   return <OrganizacionContext.Provider value={value}>{children}</OrganizacionContext.Provider>;
