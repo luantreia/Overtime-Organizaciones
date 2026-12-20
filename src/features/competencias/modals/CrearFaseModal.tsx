@@ -17,6 +17,15 @@ type Props = {
   }) => void | Promise<void>;
 };
 
+/** Qué es cada tipo, en una línea: el select mostraba sólo la palabra y "grupo" se confundía con los grupos de adentro. */
+const TIPOS: { valor: 'liga' | 'grupo' | 'playoff' | 'promocion' | 'otro'; etiqueta: string; ayuda: string }[] = [
+  { valor: 'liga', etiqueta: 'Liga', ayuda: 'Todos contra todos en una sola tabla.' },
+  { valor: 'grupo', etiqueta: 'Grupos', ayuda: 'Los equipos se reparten en varios grupos, cada uno con su tabla; los mejores clasifican.' },
+  { valor: 'playoff', etiqueta: 'Playoff', ayuda: 'Eliminación directa: el que pierde queda afuera.' },
+  { valor: 'promocion', etiqueta: 'Promoción', ayuda: 'Cruces entre equipos de dos divisiones para subir o bajar.' },
+  { valor: 'otro', etiqueta: 'Otro', ayuda: 'Partidos sueltos, sin tabla ni llave.' },
+];
+
 export default function CrearFaseModal({ isOpen, onClose, onSubmit }: Props) {
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -28,6 +37,8 @@ export default function CrearFaseModal({ isOpen, onClose, onSubmit }: Props) {
   const [faseOrigenA, setFaseOrigenA] = useState('');
   const [faseOrigenB, setFaseOrigenB] = useState('');
   const [saving, setSaving] = useState(false);
+  const [errorNombre, setErrorNombre] = useState(false);
+  const ayudaTipo = TIPOS.find((t) => t.valor === tipo)?.ayuda;
 
   return (
     <ConfirmModal
@@ -37,25 +48,22 @@ export default function CrearFaseModal({ isOpen, onClose, onSubmit }: Props) {
         <div className="space-y-3">
           <div>
             <label htmlFor="crearfasemodal-nombre" className="mb-1 block text-xs font-medium text-slate-600">Nombre</label>
-            <input id="crearfasemodal-nombre" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={nombre} onChange={(e)=>setNombre(e.target.value)} />
+            <input id="crearfasemodal-nombre" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" placeholder="Ej: Fase regular, Playoffs" aria-invalid={errorNombre} aria-describedby={errorNombre ? 'crearfasemodal-nombre-error' : undefined} value={nombre} onChange={(e)=>{ setNombre(e.target.value); setErrorNombre(false); }} />
+            {errorNombre ? <p id="crearfasemodal-nombre-error" className="mt-1 text-xs font-medium text-rose-600">Poné un nombre para la fase.</p> : null}
           </div>
           <div className="grid gap-2 md:grid-cols-3">
             <div>
               <label htmlFor="crearfasemodal-tipo" className="mb-1 block text-xs font-medium text-slate-600">Tipo</label>
               <select id="crearfasemodal-tipo" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={tipo} onChange={(e)=>setTipo(e.target.value as any)}>
-                <option value="">—</option>
-                <option value="grupo">Grupo</option>
-                <option value="liga">Liga</option>
-                <option value="playoff">Playoff</option>
-                <option value="promocion">Promoción</option>
-                <option value="otro">Otro</option>
+                <option value="">Elegí un formato</option>
+                {TIPOS.map((t) => <option key={t.valor} value={t.valor}>{t.etiqueta}</option>)}
               </select>
             </div>
+            <div className="md:col-span-2 self-end pb-2 text-xs text-slate-600">{ayudaTipo ?? 'El formato define si hay tabla de posiciones, llave o partidos sueltos.'}</div>
             <div>
               <label htmlFor="crearfasemodal-orden" className="mb-1 block text-xs font-medium text-slate-600">Orden</label>
               <input id="crearfasemodal-orden" type="number" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={orden} onChange={(e)=>setOrden(Number(e.target.value))} />
             </div>
-            <div />
             <div>
               <label htmlFor="crearfasemodal-fecha-inicio" className="mb-1 block text-xs font-medium text-slate-600">Fecha inicio</label>
               <input id="crearfasemodal-fecha-inicio" type="date" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={fechaInicio} onChange={(e)=>setFechaInicio(e.target.value)} />
@@ -86,7 +94,7 @@ export default function CrearFaseModal({ isOpen, onClose, onSubmit }: Props) {
       confirmLabel={saving ? 'Creando…' : 'Crear'}
       variant="primary"
       onConfirm={async () => {
-        if (!nombre) return;
+        if (!nombre.trim()) { setErrorNombre(true); return; }
         setSaving(true);
         try {
           await onSubmit({

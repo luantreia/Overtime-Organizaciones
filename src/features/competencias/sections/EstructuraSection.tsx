@@ -16,6 +16,7 @@ import { getPartidosPorFase } from '../../partidos/services/partidoService';
 import type { Partido } from '../../../types';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { accionable } from '../../../shared/utils/accionable';
+import HelpBadge from '../../../shared/components/HelpBadge/HelpBadge';
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
@@ -219,6 +220,19 @@ export default function EstructuraSection(props: Props) {
   const toggleFase = (faseId: string) =>
     setExpandedFases(prev => ({ ...prev, [faseId]: !prev[faseId] }));
 
+  // ¿Alguna fase de la temporada ya tiene partidos? Es el último paso del armado y antes no
+  // figuraba: el organizador no sabía que faltaba generar el fixture.
+  const [fixtureListo, setFixtureListo] = useState<boolean | null>(null);
+  const fasesDeT = t ? fasesPorTemporada[t._id] : undefined;
+  useEffect(() => {
+    if (!fasesDeT || fasesDeT.length === 0) { setFixtureListo(false); return; }
+    let cancelado = false;
+    setFixtureListo(null);
+    Promise.all(fasesDeT.map((f) => getPartidosPorFase(f._id).catch(() => [] as Partido[])))
+      .then((porFase) => { if (!cancelado) setFixtureListo(porFase.some((p) => p.length > 0)); });
+    return () => { cancelado = true; };
+  }, [fasesDeT]);
+
   // ── Stepper (computed) ───────────────────────────────────────────────────
   const stepperSteps = useMemo(() => {
     if (!t) return [];
@@ -228,8 +242,20 @@ export default function EstructuraSection(props: Props) {
       { label: 'Temporada creada', done: true },
       { label: `${equiposCount} equipo${equiposCount !== 1 ? 's' : ''} inscripto${equiposCount !== 1 ? 's' : ''}`, done: equiposCount > 0 },
       { label: `${fasesCount} fase${fasesCount !== 1 ? 's' : ''} definida${fasesCount !== 1 ? 's' : ''}`, done: fasesCount > 0 },
+      { label: 'Fixture generado', done: fixtureListo === true },
     ];
-  }, [t, participacionesTemporadaPorId, fasesPorTemporada]);
+  }, [t, participacionesTemporadaPorId, fasesPorTemporada, fixtureListo]);
+
+  // Qué hacer ahora, en palabras: el stepper decía qué faltaba pero no cómo seguir.
+  const siguientePaso = useMemo(() => {
+    if (!t || fixtureListo === null) return null;
+    const equiposCount = (participacionesTemporadaPorId[t._id] || []).length;
+    const fasesCount = (fasesPorTemporada[t._id] || []).length;
+    if (equiposCount === 0) return 'Siguiente: inscribí equipos con «Gestionar equipos de la temporada». Cada equipo tiene que aceptar la invitación y estar verificado, así que puede tardar.';
+    if (fasesCount === 0) return 'Siguiente: creá una fase con «Nueva fase». Para un todos contra todos, elegí el formato Liga.';
+    if (!fixtureListo) return 'Siguiente: abrí la fase, sumá los equipos y tocá «Generar Fixture Automático».';
+    return null;
+  }, [t, participacionesTemporadaPorId, fasesPorTemporada, fixtureListo]);
 
   // ── Edit temporada modal ──────────────────────────────────────────────────
   const [editandoTemporada, setEditandoTemporada]         = useState<BackendTemporada | null>(null);
@@ -294,7 +320,15 @@ export default function EstructuraSection(props: Props) {
     <>
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold text-slate-900">Temporadas y fases</h2>
+        <div className="flex items-start gap-2">
+          <h2 className="text-lg font-semibold text-slate-900">Temporadas y fases</h2>
+          <HelpBadge label="Qué es una temporada y una fase">
+            <p><strong>Competencia</strong>: tu liga o torneo (ej. Liga Metropolitana).</p>
+            <p className="mt-1"><strong>Temporada</strong>: cada edición, con sus equipos inscriptos (ej. 2026).</p>
+            <p className="mt-1"><strong>Fase</strong>: cada etapa de la temporada, con su formato: liga, grupos o playoff (ej. fase regular y después playoffs).</p>
+            <p className="mt-1">El fixture se genera dentro de cada fase.</p>
+          </HelpBadge>
+        </div>
         <button
           type="button"
           disabled={!esAdmin}
@@ -385,6 +419,7 @@ export default function EstructuraSection(props: Props) {
                   </div>
                 ))}
               </div>
+              {siguientePaso ? <p className="mt-2 text-xs font-medium text-brand-700">{siguientePaso}</p> : null}
             </div>
 
             {/* Temporada info */}
