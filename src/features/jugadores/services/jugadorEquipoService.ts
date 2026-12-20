@@ -29,49 +29,8 @@ export const getJugadoresEquipo = async (query: GetJugadoresQuery): Promise<Juga
   });
 };
 
-export const getSolicitudesJugadores = async (equipoId: string): Promise<SolicitudJugador[]> => {
-  const params = new URLSearchParams();
-  params.set('equipo', equipoId);
-
-  // endpoint name may vary on backend; try a common pattern
-  const backend = await authFetch<any[]>(`/jugador-solicitud?${params.toString()}`);
-  return backend.map((b) => ({
-    id: b._id ?? b.id,
-    jugador: {
-      id: (b.jugador && (b.jugador._id ?? b.jugador.id)) ?? (b.jugadorId ?? ''),
-      nombre: (b.jugador && (b.jugador.nombre ?? b.jugador.fullName)) ?? b.jugadorNombre ?? 'Jugador',
-      posicion: b.jugador?.posicion ?? '—',
-      estado: b.jugador?.estado ?? 'pendiente',
-    } as Jugador,
-    estado: (b.estado as 'pendiente' | 'aceptado' | 'rechazado') ?? 'pendiente',
-    mensaje: b.mensaje ?? b.note ?? undefined,
-    origen: b.origen ?? b.source ?? undefined,
-    fechaSolicitud: b.fechaSolicitud ?? b.createdAt ?? undefined,
-  }));
-};
-
-export const getHistorialSolicitudesJugadorEquipo = async (equipoId: string): Promise<ContratoJugadorResumen[]> => {
-  const params = new URLSearchParams();
-  params.set('equipo', equipoId);
-
-  const backend = await authFetch<any[]>(`/contratos?${params.toString()}`);
-  return backend.map((b) => ({
-    id: b._id ?? b.id,
-    jugadorNombre: b.jugadorNombre ?? (b.jugador && (b.jugador.nombre ?? b.jugador.fullName)) ?? 'Jugador',
-    estado: b.estado ?? 'pendiente',
-    rol: b.rol ?? undefined,
-    origen: b.origen ?? undefined,
-    fechaInicio: b.fechaInicio ?? b.startDate ?? undefined,
-    fechaFin: b.fechaFin ?? b.endDate ?? undefined,
-    fechaSolicitud: b.fechaSolicitud ?? b.createdAt ?? undefined,
-    fechaAceptacion: b.fechaAceptacion ?? b.acceptedAt ?? undefined,
-  }));
-};
-
 const jugadorEquipoService = {
   getJugadoresEquipo,
-  getSolicitudesJugadores,
-  getHistorialSolicitudesJugadorEquipo,
 };
 
 export default jugadorEquipoService;
