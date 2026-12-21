@@ -36,7 +36,9 @@ export default function GlobalSearch() {
 
       setLoading(true);
       try {
-        const data = await authFetch<SearchResult[]>(`/jugadores?search=${encodeURIComponent(query)}&limit=5`);
+        // GET /jugadores pagina: responde { items, total, ... }, no un array.
+        const res = await authFetch<SearchResult[] | { items?: SearchResult[] }>(`/jugadores?search=${encodeURIComponent(query)}&limit=5`);
+        const data = Array.isArray(res) ? res : res?.items ?? [];
         setResults(data);
         setShowResults(true);
       } catch (error) {
