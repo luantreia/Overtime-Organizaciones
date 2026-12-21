@@ -1,3 +1,4 @@
+import type { SetPartidoEstadoSet } from '../../../shared/types/modelos.generado';
 import type { PartidoCategoria, PartidoEtapa, PartidoModalidad, PartidoModoEstadisticas, PartidoModoVisualizacion } from '../../../shared/types/modelos.generado';
 import type { PartidoEstado } from '../../../shared/types/modelos.generado';
 import { authFetch } from '../../../shared/utils/authFetch';
@@ -124,7 +125,7 @@ export type SetPartido = {
   _id: string;
   partido: string;
   numeroSet: number;
-  estadoSet: 'pendiente' | 'en_juego' | 'finalizado' | string;
+  estadoSet: SetPartidoEstadoSet;
   ganadorSet: 'local' | 'visitante' | 'pendiente' | string;
   estadisticas?: unknown;
   creadoPor?: string;
