@@ -123,7 +123,6 @@ export async function crearJugador(payload: {
   nombre: string;
   alias?: string;
   genero?: string;
-  fechaNacimiento?: string;
 }) {
   return authFetch<any>(`/api/jugadores`, {
     method: 'POST',

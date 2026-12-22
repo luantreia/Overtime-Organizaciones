@@ -677,7 +677,6 @@ export default function CompetenciaRankedSection({
     nombre: string;
     alias?: string;
     genero?: string;
-    fechaNacimiento?: string;
   }) => {
     try {
       const newPlayer = await crearJugador(datos);

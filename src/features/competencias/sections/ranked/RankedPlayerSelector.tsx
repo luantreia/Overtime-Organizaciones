@@ -39,8 +39,7 @@ interface RankedPlayerSelectorProps {
   onQuickAddPlayer: (datos: { 
     nombre: string; 
     alias?: string; 
-    genero?: string; 
-    fechaNacimiento?: string;
+    genero?: string;
   }) => Promise<void>;
   onChooseForNext: () => void;
   onMarkAllPresent: () => void;
