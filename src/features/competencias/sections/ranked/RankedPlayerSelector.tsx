@@ -11,6 +11,7 @@ import { QuickAddPlayerModal } from './QuickAddPlayerModal';
 interface Player {
   _id: string;
   nombre: string;
+  tag?: string;
 }
 
 interface OtraCompetencia {
@@ -183,6 +184,7 @@ export const RankedPlayerSelector: React.FC<RankedPlayerSelectorProps> = ({
                             />
                             <span className={`truncate text-[11px] sm:text-xs font-bold ${isPresent ? 'text-slate-800' : 'text-muted font-medium italic'}`}>
                               {p.nombre}
+                              {p.tag && <span className="ml-1 text-[10px] font-normal text-slate-500">@{p.tag}</span>}
                             </span>
                           </label>
                         </div>
