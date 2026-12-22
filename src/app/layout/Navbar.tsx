@@ -7,6 +7,7 @@ const links = [
   { to: '/organizacion', label: 'Organización' },
   { to: '/competencias', label: 'Competencias' },
   { to: '/partidos', label: 'Partidos' },
+  { to: '/sedes', label: 'Sedes' },
   { to: '/estadisticas', label: 'Estadísticas' },
   { to: '/notificaciones', label: 'Notificaciones' },
   { to: '/perfil', label: 'Perfil' },

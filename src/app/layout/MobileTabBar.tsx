@@ -23,6 +23,7 @@ export default function MobileTabBar() {
       ]}
       more={[
         { to: '/organizacion', label: 'Organización', icon: '🏢' },
+        { to: '/sedes', label: 'Sedes', icon: '📍' },
         { to: '/estadisticas', label: 'Estadísticas', icon: '📊' },
         { to: '/perfil', label: 'Perfil', icon: '👤' },
       ]}

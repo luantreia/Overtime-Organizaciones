@@ -13,6 +13,7 @@ import EstadisticasOrgPage from './features/estadisticas/pages/EstadisticasOrgPa
 import NotificacionesOrgPage from './features/notificaciones/pages/NotificacionesOrgPage';
 import CompetenciasOrgPage from './features/competencias/pages/CompetenciasOrgPage';
 import CompetenciaDetallePage from './features/competencias/pages/CompetenciaDetallePage';
+import SedesOrgPage from './features/sedes/pages/SedesOrgPage';
 
 const App = () => {
   return (
@@ -31,6 +32,7 @@ const App = () => {
             <Route path="/competencias" element={<CompetenciasOrgPage />} />
             <Route path="/competencias/:id" element={<CompetenciaDetallePage />} />
             <Route path="/partidos" element={<PartidosPage />} />
+            <Route path="/sedes" element={<SedesOrgPage />} />
             <Route path="/estadisticas" element={<EstadisticasOrgPage />} />
             <Route path="/notificaciones" element={<NotificacionesOrgPage />} />
             <Route path="/perfil" element={<PerfilPage />} />
