@@ -5,6 +5,8 @@ export type FilaSelector = {
   id: string;
   nombre: string;
   alias?: string;
+  /** Tag único del jugador (se muestra como @tag). */
+  tag?: string;
   checked: boolean;
   disabled?: boolean;
   /** Chip informativo al lado del nombre (ej: "Baja · hasta 12/03"). */
@@ -136,6 +138,7 @@ export default function SelectorJugadores({
               <span className="min-w-0 flex-1 truncate text-sm text-slate-800">
                 {f.nombre}
                 {f.alias && <span className="ml-1.5 text-xs text-muted">({f.alias})</span>}
+                {f.tag && <span className="ml-1.5 text-xs text-muted">@{f.tag}</span>}
               </span>
               {f.badge}
               {/* En mobile ocupa toda la fila siguiente; desde sm queda a la derecha */}

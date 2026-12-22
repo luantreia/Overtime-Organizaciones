@@ -10,7 +10,7 @@ export type BackendJugadorFase = {
 
 export type OpcionJugadorFase = {
   _id: string; // jugadorTemporada id
-  jugador: { _id: string; nombre?: string; alias?: string; foto?: string; nacionalidad?: string } | null;
+  jugador: { _id: string; nombre?: string; alias?: string; tag?: string; foto?: string; nacionalidad?: string } | null;
   rol?: string;
 };
 

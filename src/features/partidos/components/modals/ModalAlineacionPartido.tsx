@@ -16,6 +16,7 @@ type RolPresente = 'jugador' | 'entrenador';
 type JugadorOption = {
   id: string;
   nombre: string;
+  tag?: string;
   numeroCamiseta?: number;
   jugadorTemporadaId?: string;
 };
@@ -97,6 +98,7 @@ const getJugadoresElegibles = async (equipoId: string, partido: any): Promise<Ju
                   opciones.push({
                     id: j._id || j.id,
                     nombre: j.nombre || j.alias || 'Jugador',
+                    tag: j.tag,
                     numeroCamiseta: jt?.numeroCamiseta,
                     jugadorTemporadaId: typeof jt === 'string' ? jt : jt?._id,
                   });
@@ -127,6 +129,7 @@ const getJugadoresElegibles = async (equipoId: string, partido: any): Promise<Ju
               return {
                 id: j._id || j.id,
                 nombre: j.nombre || j.alias || 'Jugador',
+                tag: j.tag,
                 numeroCamiseta: (jt as any).numeroCamiseta,
                 jugadorTemporadaId: (jt as any)._id,
               };
@@ -345,6 +348,7 @@ export const ModalAlineacionPartido = ({
         return {
           id: op.id,
           nombre: op.numeroCamiseta != null ? `${op.numeroCamiseta}. ${op.nombre}` : op.nombre,
+          tag: op.tag,
           checked: presente,
           extra: presente ? (
             <select

@@ -21,6 +21,7 @@ type FilaJugador = {
   jugadorId: string;
   nombre: string;
   alias?: string;
+  tag?: string;
   jugadorFaseId: string | null; // no-null = ya estaba habilitado antes de abrir el modal
   checked: boolean;
 };
@@ -71,6 +72,7 @@ export default function GestionJugadoresFaseModal({ isOpen, onClose, participaci
             jugadorId: op.jugador!._id,
             nombre: op.jugador?.nombre || 'Jugador',
             alias: op.jugador?.alias,
+            tag: op.jugador?.tag,
             jugadorFaseId: jugadorFaseIdPorJT.get(op._id) || null,
             checked: jugadorFaseIdPorJT.has(op._id),
           }));
@@ -95,6 +97,7 @@ export default function GestionJugadoresFaseModal({ isOpen, onClose, participaci
         id: f.jugadorTemporadaId,
         nombre: f.nombre,
         alias: f.alias,
+        tag: f.tag,
         checked: f.checked,
       })),
     [filas]
