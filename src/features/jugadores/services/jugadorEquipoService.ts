@@ -1,5 +1,5 @@
 import { authFetch } from '../../../shared/utils/authFetch';
-import type { Jugador, SolicitudJugador, ContratoJugadorResumen, EstadoJugador } from '../../../types';
+import type { Jugador, EstadoJugador } from '../../../types';
 
 type GetJugadoresQuery = {
   equipoId: string;
