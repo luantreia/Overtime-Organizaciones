@@ -16,7 +16,9 @@ import {
   assignMatchToRoom,
   updateMatchLocation,
   deleteRankedMatch,
-  type BroadcastRoom
+  type BroadcastRoom,
+  getTemporadasRanking,
+  type TemporadaRanking,
 } from '../../ranked/services/rankedService';
 import { SedeService, type Sede } from '../../sedes/services/sedeService';
 import {
@@ -24,8 +26,7 @@ import {
   listJugadoresCompetencia,
   eliminarJugadorCompetencia
 } from '../../jugadores/services/jugadorCompetenciaService';
-import { getPartidosPorCompetencia, getPartidosPorTemporada } from '../../partidos/services/partidoService';
-import { listTemporadasByCompetencia, type BackendTemporada } from '../services';
+import { getPartidosPorCompetencia } from '../../partidos/services/partidoService';
 import { listCompetenciasByOrganizacion, type BackendCompetencia } from '../services/competenciasService';
 import { accionable } from '../../../shared/utils/accionable';
 
@@ -129,8 +130,8 @@ export default function CompetenciaRankedSection({
   // true en cuanto el operador toca el campo de sala a mano; a partir de ahí dejamos de autocompletarlo.
   const roomEditedByUserRef = useRef(false);
 
-  // Temporadas
-  const [temporadas, setTemporadas] = useState<BackendTemporada[]>([]);
+  // Temporadas del ranking: los cuartos del año, iguales para todas las competencias ranked.
+  const [temporadas, setTemporadas] = useState<TemporadaRanking[]>([]);
   const [selectedTemporada, setSelectedTemporada] = useState<string>('');
   // Temporada del ranking que se está viendo; undefined = histórico de la competencia.
   const temporadaDelRanking = lbScope === 'competition' ? (selectedTemporada || undefined) : undefined;
@@ -244,12 +245,7 @@ export default function CompetenciaRankedSection({
 
   const fetchRecentMatches = useCallback(async () => {
     try {
-      const [byComp, byTemp] = await Promise.all([
-        getPartidosPorCompetencia(competenciaId),
-        selectedTemporada ? getPartidosPorTemporada(selectedTemporada) : Promise.resolve([])
-      ]);
-
-      const merged = [...byComp, ...byTemp];
+      const merged = await getPartidosPorCompetencia(competenciaId);
       const seen = new Set<string>();
       const unique = merged.filter((m: any) => {
         const id = (m?.id || m?._id || '').toString();
@@ -269,7 +265,7 @@ export default function CompetenciaRankedSection({
       setRecentMatchesTotal(visibles.length);
       setRecentMatches(visibles.slice(0, recentMatchesLimit));
     } catch {}
-  }, [competenciaId, modalidad, categoria, recentMatchesLimit, selectedTemporada, soloAbiertos]);
+  }, [competenciaId, modalidad, categoria, recentMatchesLimit, soloAbiertos]);
 
   const {
     matchId,
@@ -308,7 +304,6 @@ export default function CompetenciaRankedSection({
     competenciaId,
     modalidad,
     categoria,
-    temporadaId: selectedTemporada,
     sedeId: selectedSedeId,
     cancha: selectedCancha,
     syncMatchAttendance,
@@ -443,11 +438,9 @@ export default function CompetenciaRankedSection({
     if (!competenciaId) return;
     (async () => {
       try {
-        const temps = await listTemporadasByCompetencia(competenciaId);
-        setTemporadas(temps);
-        if (temps.length > 0) {
-          setSelectedTemporada(temps[temps.length - 1]._id);
-        }
+        const { actual, items: conPartidos } = await getTemporadasRanking(competenciaId);
+        setTemporadas([...conPartidos.filter(t => t._id !== actual._id), actual].reverse());
+        setSelectedTemporada(actual._id);
 
         const items = await listJugadoresCompetencia(competenciaId);
         const mapped = items
@@ -813,9 +806,8 @@ export default function CompetenciaRankedSection({
                   value={selectedTemporada}
                   onChange={(e) => setSelectedTemporada(e.target.value)}
                   className="h-10 w-full rounded-md border border-slate-200 bg-white px-2 text-xs outline-none focus:ring-2 focus:ring-brand-500 transition-shadow disabled:bg-slate-50 disabled:text-muted"
-                  disabled={busy || !!matchId}
+                  disabled={busy}
                 >
-                  <option value="">Sin temporada</option>
                   {temporadas.map(t => (
                     <option key={t._id} value={t._id}>{t.nombre}</option>
                   ))}
@@ -1107,7 +1099,7 @@ export default function CompetenciaRankedSection({
               busy={busy || loadingMatch}
               modalidad={modalidad}
               categoria={categoria}
-              selectedTemporada={selectedTemporada}
+              temporadaDelRanking={temporadas.find(t => t._id === temporadaDelRanking)?.nombre}
               recentMatches={recentMatches}
               onEditResult={handleEditResult}
               onDeleteMatch={handleDeleteMatch}

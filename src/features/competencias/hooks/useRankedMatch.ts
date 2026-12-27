@@ -19,7 +19,6 @@ interface UseRankedMatchProps {
   competenciaId: string;
   modalidad: Modalidad | '';
   categoria: Categoria | '';
-  temporadaId?: string;
   sedeId?: string;
   cancha?: string;
   onSuccess?: (message: string) => void;
@@ -33,7 +32,6 @@ export function useRankedMatch({
   competenciaId,
   modalidad,
   categoria,
-  temporadaId,
   sedeId,
   cancha,
   onSuccess,
@@ -261,7 +259,6 @@ export function useRankedMatch({
         categoria: categoria as Categoria,
         creadoPor: user?.id || 'org-ui',
         competenciaId,
-        temporadaId: temporadaId || undefined,
         sede: sedeId || undefined,
         cancha: cancha || undefined
       });

@@ -17,7 +17,8 @@ interface RankedAdminToolsProps {
   busy: boolean;
   modalidad: string;
   categoria: string;
-  selectedTemporada: string;
+  /** Nombre de la temporada que se está viendo; sin él, el histórico de la competencia. */
+  temporadaDelRanking?: string;
   recentMatches: any[];
   onEditResult: (m: any) => void;
   onDeleteMatch: (m: any) => void;
@@ -43,7 +44,7 @@ export const RankedAdminTools: React.FC<RankedAdminToolsProps> = ({
   busy,
   modalidad,
   categoria,
-  selectedTemporada,
+  temporadaDelRanking,
   recentMatches,
   onEditResult,
   onDeleteMatch,
@@ -125,7 +126,7 @@ export const RankedAdminTools: React.FC<RankedAdminToolsProps> = ({
                   {isFinalizado && (m.ratingDeltas?.length > 0) && (
                     <div className="mb-3 px-2 py-1.5 bg-brand-50/50 rounded border border-brand-100 flex items-center justify-between">
                        <span className="text-2xs font-bold text-brand-700 uppercase">
-                          Deltas {selectedTemporada ? 'Temporada' : 'Global'}
+                          Deltas (histórico)
                        </span>
                        <div className="flex gap-2">
                           <span className="text-2xs font-bold text-emerald-600">
@@ -242,7 +243,7 @@ export const RankedAdminTools: React.FC<RankedAdminToolsProps> = ({
               <div className="rounded-md bg-white p-3 border border-red-100 shadow-sm">
                 <p className="mb-2 text-xs text-slate-600">
                   Resetea <strong>MMR y participaciones</strong> solo de: <span className="font-bold">{modalidad || 'N/A'} - {categoria || 'N/A'}</span>
-                  {selectedTemporada ? ' en la temporada actual.' : ' global.'}
+                  {temporadaDelRanking ? ` en la temporada ${temporadaDelRanking}.` : ' en el histórico de la competencia.'}
                 </p>
                 <Button 
                   size="sm" 

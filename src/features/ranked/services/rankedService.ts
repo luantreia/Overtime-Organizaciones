@@ -107,6 +107,16 @@ export async function getLeaderboard(params: { modalidad: string; categoria: str
   return authFetch<{ ok: boolean; items: Array<{ playerId: string; rating: number; matchesPlayed: number; lastDelta?: number; playerName?: string; nombre?: string }> }>(`${BASE}/leaderboard?${sp.toString()}`);
 }
 
+export interface TemporadaRanking {
+  _id: string;
+  nombre: string;
+}
+
+/** Temporadas del ranking (cuartos del año, de vieja a nueva). El _id ('2027-Q1') se usa como season. */
+export async function getTemporadasRanking(competition: string) {
+  return authFetch<{ actual: TemporadaRanking; items: TemporadaRanking[] }>(`${BASE}/periods?competition=${competition}`);
+}
+
 export async function listJugadores(limit = 50) {
   // Simple list for MVP; adjust when adding org scoping
   return authFetch<any[]>(`/api/jugadores?limit=${limit}`, { method: 'GET' });
