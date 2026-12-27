@@ -63,13 +63,6 @@ export async function getRankedMatch(partidoId: string) {
   return authFetch<{ ok: boolean; partido: any; teams: any[]; sets: any[] }>(`${BASE}/match/${partidoId}`);
 }
 
-export async function updateScore(partidoId: string, marcadorLocal: number, marcadorVisitante: number) {
-  return authFetch<{ ok: boolean }>(`${BASE}/match/${partidoId}/score`, {
-    method: 'PATCH',
-    body: { marcadorLocal, marcadorVisitante },
-  });
-}
-
 export async function createSet(partidoId: string, numeroSet: number) {
   return authFetch<any>(`/api/set-partido`, {
     method: 'POST',

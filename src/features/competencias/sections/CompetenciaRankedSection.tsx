@@ -132,6 +132,8 @@ export default function CompetenciaRankedSection({
   // Temporadas
   const [temporadas, setTemporadas] = useState<BackendTemporada[]>([]);
   const [selectedTemporada, setSelectedTemporada] = useState<string>('');
+  // Temporada del ranking que se está viendo; undefined = histórico de la competencia.
+  const temporadaDelRanking = lbScope === 'competition' ? (selectedTemporada || undefined) : undefined;
 
   // Otras competencias ranked de la misma organización, para copiar presentes entre ellas
   const [otrasCompetenciasRanked, setOtrasCompetenciasRanked] = useState<BackendCompetencia[]>([]);
@@ -233,12 +235,12 @@ export default function CompetenciaRankedSection({
         modalidad: modalidad as string,
         categoria: categoria as string,
         competition: competenciaId,
-        season: lbScope === 'competition' ? (selectedTemporada || undefined) : undefined,
+        season: temporadaDelRanking,
         limit: 500
       });
       setBoard(lb.items);
     } catch {}
-  }, [modalidad, categoria, competenciaId, selectedTemporada, lbScope]);
+  }, [modalidad, categoria, competenciaId, temporadaDelRanking]);
 
   const fetchRecentMatches = useCallback(async () => {
     try {
@@ -586,7 +588,7 @@ export default function CompetenciaRankedSection({
         try {
           const res = await recalculateScopeRankings({
             competenciaId,
-            temporadaId: lbScope === 'competition' ? (selectedTemporada || undefined) : undefined,
+            temporadaId: temporadaDelRanking,
             modalidad,
             categoria
           });
@@ -600,7 +602,9 @@ export default function CompetenciaRankedSection({
   };
 
   const handleResetScope = () => {
-    const scope = `${modalidad} - ${categoria}${selectedTemporada ? ` - Temporada seleccionada` : ''}`;
+    // Se resetea el mismo ranking que se está viendo: el de la temporada o el histórico.
+    const nombreTemporada = temporadas.find(t => t._id === temporadaDelRanking)?.nombre;
+    const scope = `${modalidad} - ${categoria} - ${temporadaDelRanking ? `Temporada ${nombreTemporada ?? 'seleccionada'}` : 'Competencia (histórico)'}`;
     showConfirm(
       '¿Resetear este Scope?',
       `Se eliminarán los rankings solo de: ${scope}. Esta acción no se puede deshacer.`,
@@ -608,7 +612,7 @@ export default function CompetenciaRankedSection({
         try {
           await resetScopeRankings({
             competenciaId,
-            temporadaId: selectedTemporada || undefined,
+            temporadaId: temporadaDelRanking,
             modalidad: modalidad as string,
             categoria: categoria as string
           });
@@ -1090,7 +1094,7 @@ export default function CompetenciaRankedSection({
                     try {
                       const res = await cleanupGhostPlayers({
                         competition: competenciaId,
-                        season: selectedTemporada || undefined,
+                        season: temporadaDelRanking,
                         modalidad,
                         categoria
                       });

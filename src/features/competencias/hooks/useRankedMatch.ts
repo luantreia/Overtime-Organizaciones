@@ -7,7 +7,6 @@ import {
   finalizeMatch as apiFinalizeMatch, 
   updateMatchConfig as apiUpdateMatchConfig,
   getRankedMatch as apiGetRankedMatch,
-  updateScore as apiUpdateScore,
   createSet as apiCreateSet,
   finishSet as apiFinishSet,
   deleteSet as apiDeleteSet,
@@ -521,23 +520,9 @@ export function useRankedMatch({
     setIsWaitingForNextSet(false);
   }, [isPaused, getEffectiveElapsed]);
 
-  const adjustScore = async (team: 'local' | 'visitante', delta: number) => {
-    const newScore = { ...score };
-    newScore[team] = Math.max(0, newScore[team] + delta);
-    setScore(newScore);
-
-    if (!matchId || isBasicMode) {
-      return;
-    }
-
-    setBusy(true);
-    try {
-      await apiUpdateScore(matchId, newScore.local, newScore.visitante);
-    } catch (e) {
-      console.error('Error updating score:', e);
-    } finally {
-      setBusy(false);
-    }
+  // Ajuste sólo visual: el marcador que vale lo calcula el backend desde los sets al finalizar.
+  const adjustScore = (team: 'local' | 'visitante', delta: number) => {
+    setScore(prev => ({ ...prev, [team]: Math.max(0, prev[team] + delta) }));
   };
 
   const addSet = async (winner: 'local' | 'visitante' | 'empate') => {
