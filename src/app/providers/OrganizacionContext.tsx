@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getOrganizacionesDelUsuario } from '../../features/organizacion/services/organizacionService';
 import type { Organizacion } from '../../types';
 import { useAuth } from './AuthContext';
@@ -26,11 +26,18 @@ export const OrganizacionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const { user, loading: cargandoSesion } = useAuth();
   const usuarioId = user?.id ?? null;
 
+  // De qué cuenta es lo cargado. Hasta que coincida con la actual se sigue mostrando "cargando", y una
+  // respuesta de la cuenta anterior que llega tarde se descarta.
+  const [cargadoPara, setCargadoPara] = useState<string | null | undefined>(undefined);
+  const cuentaVigente = useRef(usuarioId);
+  cuentaVigente.current = usuarioId;
+
   const cargarOrganizaciones = useCallback(async () => {
     if (!usuarioId) {
       setOrganizaciones([]);
       setOrganizacionSeleccionada(null);
       setError(false);
+      setCargadoPara(usuarioId);
       setLoading(false);
       return;
     }
@@ -38,6 +45,7 @@ export const OrganizacionProvider: React.FC<{ children: React.ReactNode }> = ({ 
       setLoading(true);
       setError(false);
       const organizacionesUsuario = await getOrganizacionesDelUsuario();
+      if (cuentaVigente.current !== usuarioId) return;
       setOrganizaciones(organizacionesUsuario);
 
       const storedOrganizacionId = localStorage.getItem(ORGANIZACION_STORAGE_KEY);
@@ -51,12 +59,16 @@ export const OrganizacionProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
       setOrganizacionSeleccionada(organizacionesUsuario[0] ?? null);
     } catch (error) {
+      if (cuentaVigente.current !== usuarioId) return;
       console.error('Error cargando organizaciones', error);
       setError(true);
       setOrganizaciones([]);
       setOrganizacionSeleccionada(null);
     } finally {
-      setLoading(false);
+      if (cuentaVigente.current === usuarioId) {
+        setCargadoPara(usuarioId);
+        setLoading(false);
+      }
     }
   }, [usuarioId]);
 
@@ -81,12 +93,12 @@ export const OrganizacionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     () => ({
       organizaciones,
       organizacionSeleccionada,
-      loading: loading || (cargandoSesion && !usuarioId),
+      loading: loading || cargadoPara !== usuarioId || (cargandoSesion && !usuarioId),
       error,
       seleccionarOrganizacion,
       recargarOrganizaciones: cargarOrganizaciones,
     }),
-    [organizaciones, organizacionSeleccionada, loading, cargandoSesion, usuarioId, error, seleccionarOrganizacion, cargarOrganizaciones]
+    [organizaciones, organizacionSeleccionada, loading, cargadoPara, cargandoSesion, usuarioId, error, seleccionarOrganizacion, cargarOrganizaciones]
   );
 
   return <OrganizacionContext.Provider value={value}>{children}</OrganizacionContext.Provider>;
