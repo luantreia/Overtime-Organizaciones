@@ -110,7 +110,12 @@ export async function getLeaderboard(params: { modalidad: string; categoria: str
 export interface TemporadaRanking {
   _id: string;
   nombre: string;
+  fechaFin: string;
 }
+
+/** "Temporada 3 · Q3 2026 (finalizada)" */
+export const etiquetaTemporada = ({ nombre, fechaFin }: TemporadaRanking) =>
+  `${nombre} (${new Date(fechaFin).getTime() < Date.now() ? 'finalizada' : 'en curso'})`;
 
 /** Temporadas del ranking (cuartos del año, de vieja a nueva). El _id ('2027-Q1') se usa como season. */
 export async function getTemporadasRanking(competition: string) {

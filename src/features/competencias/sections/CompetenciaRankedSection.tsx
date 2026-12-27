@@ -17,6 +17,7 @@ import {
   updateMatchLocation,
   deleteRankedMatch,
   type BroadcastRoom,
+  etiquetaTemporada,
   getTemporadasRanking,
   type TemporadaRanking,
 } from '../../ranked/services/rankedService';
@@ -800,7 +801,7 @@ export default function CompetenciaRankedSection({
         {configOpen && (
           <div className="border-t border-slate-100 bg-slate-50/70 px-3 py-3 sm:px-4">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="space-y-1">
+              <div className="col-span-2 space-y-1">
                 <label htmlFor="competenciarankedsection-temporada" className="text-2xs uppercase tracking-wider font-bold text-slate-500">Temporada</label>
                 <select id="competenciarankedsection-temporada"
                   value={selectedTemporada}
@@ -809,7 +810,7 @@ export default function CompetenciaRankedSection({
                   disabled={busy}
                 >
                   {temporadas.map(t => (
-                    <option key={t._id} value={t._id}>{t.nombre}</option>
+                    <option key={t._id} value={t._id}>{etiquetaTemporada(t)}</option>
                   ))}
                 </select>
               </div>
