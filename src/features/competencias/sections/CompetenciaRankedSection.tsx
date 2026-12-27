@@ -764,7 +764,7 @@ export default function CompetenciaRankedSection({
       )}
 
       {/* Shell fijo: config compacta + estado del partido + marcador + pestañas */}
-      <div className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+      <div className="sticky top-[var(--alto-header,0px)] z-30 bg-white border-b border-slate-200 shadow-sm">
         <div className="flex items-center justify-between gap-2 px-3 py-2 sm:px-4">
           <button
             type="button"
