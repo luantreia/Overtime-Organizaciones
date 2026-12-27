@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthLayout, LoginForm } from 'overtime-kit';
 import { useAuth } from '../../../app/providers/AuthContext';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
+import { PUBLIC_URL } from '../../../shared/utils/publicUrl';
 
 /** El formulario y el marco vienen de overtime-kit; acá sólo queda qué hace esta app al entrar. */
 const LoginPage = () => {
@@ -14,7 +15,15 @@ const LoginPage = () => {
   const ingresar = (email: string, password: string) => login(email, password);
 
   return (
-    <AuthLayout marca="OT" titulo="Overtime Organizaciones" subtitulo="Panel para organizadores de torneos">
+    <AuthLayout marca="OT" titulo="Overtime Organizaciones" subtitulo="Panel para organizadores de torneos"
+      pie={
+        <p>
+          ¿Todavía no tenés cuenta?{' '}
+          <a href={`${PUBLIC_URL}/register?app=organizaciones`} className="font-semibold text-brand-300 underline hover:text-brand-200">
+            Crear una
+          </a>
+        </p>
+      }>
       <LoginForm
         onSubmit={ingresar}
         onSuccess={() => {
