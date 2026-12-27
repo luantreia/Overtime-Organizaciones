@@ -52,6 +52,8 @@ export default function PartidosTab({ competenciaId, detalle }: Props) {
       setSelectedTemporadaId={(v) => filtros.set({ temporada: v, fase: null })}
       setSelectedFaseId={(v) => filtros.set({ fase: v })}
       onRefresh={cargar}
+      puedeGestionar={detalle.esAdmin}
+      puedeStats={detalle.puedeStats}
     />
   );
 }

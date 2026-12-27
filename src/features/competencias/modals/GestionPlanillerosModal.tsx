@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { TrashIcon, UserPlusIcon } from '@heroicons/react/20/solid';
 import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
+import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
+import { listarAdmins, listarMiembros, nombreDeRol } from '../../../shared/features/staff/staffService';
 import {
   listAsignacionesPorPartido,
   listAsignacionesPorFase,
@@ -26,6 +28,10 @@ type Props = {
   titulo?: string;
   subtitulo?: string;
 };
+
+type Opcion = { id: string; texto: string; roles: string[] };
+/** Opción del selector para sumar por email a alguien que no está en el staff (sólo admin). */
+const POR_EMAIL = 'email';
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500';
@@ -89,6 +95,11 @@ export default function GestionPlanillerosModal({
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [email, setEmail] = useState('');
+  const [staff, setStaff] = useState<Opcion[]>([]);
+  const [persona, setPersona] = useState('');
+  const { organizacionSeleccionada } = useOrganizacion();
+  const organizacionId = organizacionSeleccionada?.id;
+  const esAdmin = !!organizacionSeleccionada?.permisos.esAdmin;
   const [rol, setRol] = useState<RolPlanillero>('planillero');
   const { addToast } = useToast();
 
@@ -111,7 +122,7 @@ export default function GestionPlanillerosModal({
         setHeredadas([]);
       }
     } catch {
-      addToast({ type: 'error', title: 'Error', message: 'No pudimos cargar los planilleros' });
+      addToast({ type: 'error', title: 'Error', message: 'No pudimos cargar quién está asignado' });
     } finally {
       setCargando(false);
     }
@@ -122,21 +133,51 @@ export default function GestionPlanillerosModal({
   }, [cargar]);
 
   useEffect(() => {
+    if (!isOpen || !organizacionId) return;
+    let vigente = true;
+    void Promise.all([
+      listarMiembros('organizacion', organizacionId).catch(() => []),
+      listarAdmins('organizacion', organizacionId).catch(() => []),
+    ]).then(([miembros, admins]) => {
+      if (!vigente) return;
+      const opciones = new Map<string, Opcion>();
+      admins.forEach((a) => opciones.set(a.id, { id: a.id, texto: `${a.nombre || a.email || a.id} · Admin`, roles: [] }));
+      miembros.forEach((m) =>
+        opciones.set(m.id, {
+          id: m.id,
+          texto: `${m.nombre || m.email || m.id} · ${m.roles.map((r) => nombreDeRol('organizacion', r)).join(', ')}`,
+          roles: m.roles,
+        }),
+      );
+      setStaff([...opciones.values()].sort((a, b) => a.texto.localeCompare(b.texto)));
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [isOpen, organizacionId]);
+
+  const elegirPersona = (id: string) => {
+    setPersona(id);
+    // Si está cargado como planillero o árbitro, lo más probable es que venga a eso.
+    const suyo = ROLES_PLANILLERO.find((r) => staff.find((s) => s.id === id)?.roles.includes(r.value));
+    if (suyo) setRol(suyo.value);
+  };
+
+  useEffect(() => {
     if (!isOpen) {
       setEmail('');
+      setPersona('');
       setRol('planillero');
     }
   }, [isOpen]);
 
   const handleAgregar = async () => {
-    if (!email.trim()) {
-      addToast({ type: 'error', title: 'Falta el email', message: 'Escribí el email de la persona' });
-      return;
-    }
+    const porEmail = persona === POR_EMAIL;
+    if (porEmail ? !email.trim() : !persona) return;
     setGuardando(true);
     try {
       await crearAsignacion({
-        email: email.trim(),
+        ...(porEmail ? { email: email.trim() } : { usuarioId: persona }),
         ...(esDePartido ? { partido: partidoId } : { fase: faseId }),
         rol,
         // Una asignación de partido vence al terminar ese día: los colaboradores suelen usar un
@@ -145,9 +186,10 @@ export default function GestionPlanillerosModal({
       });
       addToast({ type: 'success', title: 'Listo', message: 'Acceso otorgado' });
       setEmail('');
+      setPersona('');
       await cargar();
     } catch (error: any) {
-      addToast({ type: 'error', title: 'No se pudo asignar', message: error?.message || 'Revisá el email' });
+      addToast({ type: 'error', title: 'No se pudo asignar', message: error?.message || 'Probá de nuevo.' });
     } finally {
       setGuardando(false);
     }
@@ -171,7 +213,7 @@ export default function GestionPlanillerosModal({
     <ModalBase
       isOpen={isOpen}
       onClose={onClose}
-      title={titulo || (esDePartido ? 'Planilleros del partido' : 'Planilleros de la fase')}
+      title={titulo || (esDePartido ? 'Quién trabaja en el partido' : 'Quién trabaja en la fase')}
       subtitle={subtitulo}
       size="md"
       bodyClassName="p-4 sm:p-5"
@@ -219,7 +261,7 @@ export default function GestionPlanillerosModal({
           ) : propias.length === 0 ? (
             <div className="mt-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 py-6 text-center">
               <p className="text-sm text-muted">
-                {esDePartido ? 'Nadie asignado a este partido' : 'Todavía no hay planilleros en esta fase'}
+                {esDePartido ? 'Nadie asignado a este partido' : 'Todavía no hay nadie en esta fase'}
               </p>
             </div>
           ) : (
@@ -237,16 +279,24 @@ export default function GestionPlanillerosModal({
             Dar acceso
           </h4>
           <div className="mt-3 space-y-2">
-            <input
+            <select aria-label="Persona" value={persona} onChange={(e) => elegirPersona(e.target.value)} className={inputClass}>
+              <option value="">{staff.length ? 'Elegí a alguien del staff…' : 'Todavía no hay staff cargado'}</option>
+              {staff.map((s) => (
+                <option key={s.id} value={s.id}>{s.texto}</option>
+              ))}
+              {esAdmin && <option value={POR_EMAIL}>Otra persona, por email…</option>}
+            </select>
+            {persona === POR_EMAIL && <input
               type="email"
               inputMode="email"
+              aria-label="Email"
               placeholder="email@ejemplo.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={inputClass}
-            />
+            />}
             <div className="grid gap-2 sm:grid-cols-2">
-              <select value={rol} onChange={(e) => setRol(e.target.value as RolPlanillero)} className={inputClass}>
+              <select aria-label="Rol" value={rol} onChange={(e) => setRol(e.target.value as RolPlanillero)} className={inputClass}>
                 {ROLES_PLANILLERO.map((r) => (
                   <option key={r.value} value={r.value}>
                     {r.label}
@@ -256,7 +306,7 @@ export default function GestionPlanillerosModal({
               <button
                 type="button"
                 onClick={() => void handleAgregar()}
-                disabled={guardando || !email.trim()}
+                disabled={guardando || (persona === POR_EMAIL ? !email.trim() : !persona)}
                 className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50"
               >
                 {guardando ? 'Dando acceso…' : 'Dar acceso'}
@@ -268,6 +318,7 @@ export default function GestionPlanillerosModal({
                 ? 'El acceso vence al final del día del partido.'
                 : 'Habilita a la persona en todos los partidos de esta fase.'}{' '}
               Nunca permite editar un partido ya finalizado.
+              {!esAdmin && ' Si falta alguien, pedile a quien administra la organización que lo sume al staff.'}
             </p>
           </div>
         </div>

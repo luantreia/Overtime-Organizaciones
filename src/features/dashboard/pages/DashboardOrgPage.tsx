@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { Link } from 'react-router-dom';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
+import { PARTIDO_URL } from '../../../shared/utils/partidoUrl';
 import { listCompetenciasByOrganizacion, getCompetenciaDetalle, type BackendCompetencia } from '../../competencias/services/competenciasService';
 import { getPartidosPorCompetencia } from '../../partidos/services/partidoService';
 import { getSolicitudesEdicion } from '../../../shared/features/solicitudes/services/solicitudesEdicionService';
@@ -13,6 +14,7 @@ import ProgresoTemporadasSection, { type ProgresoTemporada } from '../sections/P
 
 const DashboardOrgPage = () => {
   const { organizacionSeleccionada } = useOrganizacion();
+  const permisos = organizacionSeleccionada?.permisos;
   const [competencias, setCompetencias] = useState<BackendCompetencia[]>([]);
   const [loadingCompetencias, setLoadingCompetencias] = useState(false);
   const [loadingResumen, setLoadingResumen] = useState(false);
@@ -28,7 +30,7 @@ const DashboardOrgPage = () => {
   // Competencias de la organización
   useEffect(() => {
     const orgId = organizacionSeleccionada?.id;
-    if (!orgId) {
+    if (!orgId || !permisos || permisos.soloPartidos) {
       setCompetencias([]);
       return;
     }
@@ -37,7 +39,7 @@ const DashboardOrgPage = () => {
       try {
         setLoadingCompetencias(true);
         const data = await listCompetenciasByOrganizacion(orgId);
-        if (!cancelado) setCompetencias(data);
+        if (!cancelado) setCompetencias(data.filter((c) => permisos.ve(c._id)));
       } finally {
         if (!cancelado) setLoadingCompetencias(false);
       }
@@ -46,7 +48,7 @@ const DashboardOrgPage = () => {
     return () => {
       cancelado = true;
     };
-  }, [organizacionSeleccionada?.id]);
+  }, [organizacionSeleccionada?.id, permisos]);
 
   // Solicitudes pendientes de aprobar (independiente de las competencias, ver plan: no se filtra por org)
   useEffect(() => {
@@ -230,8 +232,22 @@ const DashboardOrgPage = () => {
     };
   }, [competencias]);
 
-  if (!organizacionSeleccionada) {
+  if (!organizacionSeleccionada || !permisos) {
     return <SinOrganizacion />;
+  }
+
+  if (permisos.soloPartidos) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-card">
+        <h1 className="text-xl font-semibold text-slate-900">Sos parte del staff de {organizacionSeleccionada.nombre}</h1>
+        <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+          Los partidos que te asignan los vas a encontrar en Overtime Partido, con este mismo usuario.
+        </p>
+        <a href={PARTIDO_URL} className="mt-5 inline-flex rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+          Ver mis partidos
+        </a>
+      </div>
+    );
   }
 
   return (
@@ -271,6 +287,8 @@ const DashboardOrgPage = () => {
         </div>
         {loadingCompetencias ? (
           <p className="text-sm text-slate-500">Cargando…</p>
+        ) : competencias.length === 0 && !permisos.creaCompetencias ? (
+          <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-600">No hay competencias para mostrar.</p>
         ) : competencias.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-600">
             <p className="font-semibold text-slate-900">Todavía no creaste ninguna competencia</p>

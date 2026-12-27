@@ -10,6 +10,7 @@ import { TablaStandings } from '../components/TablaStandings';
 
 const EstadisticasOrgPage = () => {
   const { organizacionSeleccionada } = useOrganizacion();
+  const permisos = organizacionSeleccionada?.permisos;
   const [competencias, setCompetencias] = useState<BackendCompetencia[]>([]);
   const [competenciaId, setCompetenciaId] = useState<string>('');
   const [partidos, setPartidos] = useState<Partido[]>([]);
@@ -25,14 +26,14 @@ const EstadisticasOrgPage = () => {
     }
     let cancel = false;
     const run = async () => {
-      const data = await listCompetenciasByOrganizacion(orgId);
+      const data = (await listCompetenciasByOrganizacion(orgId)).filter((c) => permisos?.ve(c._id));
       if (cancel) return;
       setCompetencias(data);
       if (data.length && !competenciaId) setCompetenciaId(data[0]._id);
     };
     run();
     return () => { cancel = true; };
-  }, [organizacionSeleccionada?.id, competenciaId]);
+  }, [organizacionSeleccionada?.id, permisos, competenciaId]);
 
   useEffect(() => {
     if (!competenciaId) {

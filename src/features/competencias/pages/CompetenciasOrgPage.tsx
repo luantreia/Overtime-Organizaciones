@@ -12,6 +12,7 @@ import {
 
 const CompetenciasOrgPage = () => {
   const { organizacionSeleccionada } = useOrganizacion();
+  const permisos = organizacionSeleccionada?.permisos;
   const [competencias, setCompetencias] = useState<BackendCompetencia[]>([]);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<Partial<CrearCompetenciaPayload>>({
@@ -70,7 +71,7 @@ const CompetenciasOrgPage = () => {
     }
   };
 
-  if (!organizacionSeleccionada) {
+  if (!organizacionSeleccionada || !permisos) {
     return <SinOrganizacion />;
   }
 
@@ -81,6 +82,7 @@ const CompetenciasOrgPage = () => {
           <h1 className="text-2xl font-semibold text-slate-900">Competencias</h1>
           <p className="text-sm text-slate-500">Gestioná competencias de {organizacionSeleccionada.nombre}</p>
         </div>
+        {permisos.creaCompetencias ? (
         <button
           onClick={() => setShowForm(!showForm)}
           className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition shadow-sm ${
@@ -91,6 +93,7 @@ const CompetenciasOrgPage = () => {
         >
           {showForm ? '✖ Cancelar' : '➕ Nueva Competencia'}
         </button>
+        ) : null}
       </header>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-card">
@@ -221,6 +224,7 @@ const CompetenciasOrgPage = () => {
           (() => {
             const term = busqueda.trim().toLowerCase();
             const filtradas = competencias.filter((c) => {
+              if (!permisos.ve(c._id)) return false;
               const matchTexto = term ? ((c.nombre ?? '').toLowerCase().includes(term) || (c.descripcion ?? '').toLowerCase().includes(term)) : true;
               const matchEstado = estado ? (c.estado === estado) : true;
               return matchTexto && matchEstado;
@@ -234,7 +238,9 @@ const CompetenciasOrgPage = () => {
               <>
                 {total === 0 ? (
                   <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-600">
-                    Todavía no hay competencias. Creá la primera con el formulario de arriba: después le agregás temporadas, equipos y fases.
+                    {permisos.creaCompetencias
+                      ? 'Todavía no hay competencias. Creá la primera con el formulario de arriba: después le agregás temporadas, equipos y fases.'
+                      : 'No hay competencias para mostrar.'}
                   </p>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2">

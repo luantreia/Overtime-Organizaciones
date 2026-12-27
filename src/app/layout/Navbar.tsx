@@ -11,11 +11,15 @@ import {
 } from '@heroicons/react/24/outline';
 import BarraNavegacion from '../../shared/components/BarraNavegacion';
 import { useAuth } from '../providers/AuthContext';
+import { useOrganizacion } from '../providers/OrganizacionContext';
 import OrganizationSelector from '../../features/organizacion/components/OrganizationSelector';
 
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
+  // Sólo lo que le toca a cada rol. Quien planilla o arbitra trabaja en Overtime Partido.
+  const permisos = useOrganizacion().organizacionSeleccionada?.permisos;
+  const conCompetencias = !permisos?.soloPartidos;
 
   return (
     <BarraNavegacion
@@ -26,16 +30,20 @@ export default function Navbar() {
       contexto={isAuthenticated ? <OrganizationSelector /> : null}
       principales={[
         { to: '/dashboard', label: 'Inicio', Icon: HomeIcon },
-        { to: '/competencias', label: 'Competencias', Icon: TrophyIcon },
-        { to: '/partidos', label: 'Partidos', Icon: CalendarDaysIcon },
-        { to: '/notificaciones', label: 'Notificaciones', Icon: BellIcon },
+        ...(conCompetencias
+          ? [
+              { to: '/competencias', label: 'Competencias', Icon: TrophyIcon },
+              { to: '/partidos', label: 'Partidos', Icon: CalendarDaysIcon },
+              { to: '/notificaciones', label: 'Notificaciones', Icon: BellIcon },
+            ]
+          : []),
       ]}
       secundarias={[
         {
           links: [
             { to: '/organizacion', label: 'Organización', Icon: BuildingOffice2Icon },
-            { to: '/sedes', label: 'Sedes', Icon: MapPinIcon },
-            { to: '/estadisticas', label: 'Estadísticas', Icon: ChartBarIcon },
+            ...(!permisos || permisos.esAdmin ? [{ to: '/sedes', label: 'Sedes', Icon: MapPinIcon }] : []),
+            ...(conCompetencias ? [{ to: '/estadisticas', label: 'Estadísticas', Icon: ChartBarIcon }] : []),
             { to: '/perfil', label: 'Perfil', Icon: UserCircleIcon },
           ],
         },

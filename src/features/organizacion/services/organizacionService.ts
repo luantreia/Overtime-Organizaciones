@@ -1,5 +1,6 @@
 import { authFetch } from '../../../shared/utils/authFetch';
 import type { Organizacion, RedesSociales } from '../../../types';
+import { resolverPermisos, type PermisosBackend } from '../permisos';
 
 type BackendOrganizacion = {
   _id: string;
@@ -10,9 +11,10 @@ type BackendOrganizacion = {
   videoFondoUrl?: string;
   redesSociales?: RedesSociales;
   activa?: boolean;
+  esAdmin?: boolean;
 };
 
-const mapOrganizacion = (o: BackendOrganizacion): Organizacion => ({
+const mapOrganizacion = (o: BackendOrganizacion, permisos: PermisosBackend | null = null): Organizacion => ({
   id: o._id,
   nombre: o.nombre,
   descripcion: o.descripcion,
@@ -20,11 +22,17 @@ const mapOrganizacion = (o: BackendOrganizacion): Organizacion => ({
   sitioWeb: o.sitioWeb,
   videoFondoUrl: o.videoFondoUrl,
   redesSociales: o.redesSociales,
+  permisos: resolverPermisos(permisos),
 });
 
 export async function getOrganizacionesDelUsuario(): Promise<Organizacion[]> {
   const data = await authFetch<BackendOrganizacion[]>('/organizaciones/admin');
-  return data.map(mapOrganizacion);
+  // Quien administra puede todo; del resto hay que preguntar qué le toca.
+  return Promise.all(
+    data.map(async (o) =>
+      mapOrganizacion(o, o.esAdmin === false ? await authFetch<PermisosBackend>(`/organizaciones/${o._id}/mis-permisos`) : null),
+    ),
+  );
 }
 
 export async function updateOrganizacion(id: string, payload: Partial<Organizacion>): Promise<Organizacion> {
@@ -41,18 +49,4 @@ export async function updateOrganizacion(id: string, payload: Partial<Organizaci
     body: backendPayload,
   });
   return mapOrganizacion(data);
-}
-
-export type AdminUser = { _id: string; email?: string; nombre?: string };
-
-export async function getOrganizacionAdministradores(id: string): Promise<{ administradores: AdminUser[] }> {
-  return authFetch<{ administradores: AdminUser[] }>(`/organizaciones/${id}/administradores`);
-}
-
-export async function addOrganizacionAdministrador(id: string, payload: { adminUid?: string; email?: string }) {
-  return authFetch<{ administradores: AdminUser[] }>(`/organizaciones/${id}/administradores`, { method: 'POST', body: payload });
-}
-
-export async function removeOrganizacionAdministrador(id: string, adminUid: string) {
-  return authFetch<{ administradores: AdminUser[] }>(`/organizaciones/${id}/administradores/${adminUid}`, { method: 'DELETE' });
 }

@@ -28,7 +28,13 @@ const CompetenciaDetallePage = () => {
   const detalle = useCompetenciaDetalle(competenciaId);
   const filtros = useFiltrosURL<'tab'>();
 
-  const tabs: Tab[] = ['general', 'estructura', 'partidos', 'videos', ...(detalle.datos.rankedEnabled ? ['ranked' as const] : [])];
+  const tabs: Tab[] = [
+    ...(detalle.esAdmin ? ['general' as const] : []),
+    'estructura',
+    'partidos',
+    ...(detalle.puedeVideos ? ['videos' as const] : []),
+    ...(detalle.datos.rankedEnabled ? ['ranked' as const] : []),
+  ];
   const pedida = filtros.get('tab') as Tab;
   const tab: Tab = tabs.includes(pedida) ? pedida : 'estructura';
   // `estructura` es la pestaña por defecto: no se escribe en la URL.

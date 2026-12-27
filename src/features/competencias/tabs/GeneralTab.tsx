@@ -100,6 +100,7 @@ export default function GeneralTab({ competenciaId, detalle }: Props) {
         duracionTiempoMinutos={borrador.duracionTiempoMinutos}
         setDuracionTiempoMinutos={campo('duracionTiempoMinutos')}
         esAdmin={esAdmin}
+        esAdminOrganizacion={detalle.esAdminOrganizacion}
         saving={saving}
         onSubmit={guardar}
         adminEmail={adminEmail}

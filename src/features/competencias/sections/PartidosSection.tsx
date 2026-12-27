@@ -21,6 +21,8 @@ type Props = {
   setSelectedTemporadaId: (v: string) => void;
   setSelectedFaseId: (v: string) => void;
   onRefresh?: () => void; // Para recargar datos después de cerrar modales si es necesario
+  puedeGestionar: boolean;
+  puedeStats: boolean;
 };
 
 export default function PartidosSection({
@@ -34,6 +36,8 @@ export default function PartidosSection({
   setSelectedTemporadaId,
   setSelectedFaseId,
   onRefresh,
+  puedeGestionar,
+  puedeStats,
 }: Props) {
   const token = useToken();
   
@@ -130,13 +134,13 @@ export default function PartidosSection({
               value={vista}
               onChange={setVista}
             />
-            <button
+            {puedeGestionar && <button
               type="button"
               onClick={() => setBulkEditAbierto(true)}
               className="inline-flex items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700"
             >
               📅 Editar fecha de partidos
-            </button>
+            </button>}
           </div>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs font-medium uppercase tracking-wider text-muted">
@@ -162,6 +166,7 @@ export default function PartidosSection({
               variante={p.resultado ? 'resultado' : 'proximo'}
               actions={
                 <div className="mt-3 flex flex-wrap gap-2">
+                  {puedeGestionar && <>
                   <button
                     type="button"
                     onClick={() => handleAbrirAlineacion(p.id)}
@@ -176,13 +181,14 @@ export default function PartidosSection({
                   >
                     🖊️ Datos
                   </button>
-                  <button
+                  </>}
+                  {puedeStats && <button
                     type="button"
                     onClick={() => handleSeleccionar(p.id)}
                     className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700"
                   >
-                    {p.resultado ? 'Ver resultado' : 'Cargar resultado'}
-                  </button>
+                    {!puedeGestionar ? 'Estadísticas' : p.resultado ? 'Ver resultado' : 'Cargar resultado'}
+                  </button>}
                 </div>
               }
             />

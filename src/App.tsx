@@ -1,4 +1,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from './app/providers/AuthContext';
+import { ORGANIZACION_STORAGE_KEY } from './app/providers/OrganizacionContext';
+import InvitacionPage from './shared/features/staff/InvitacionPage';
+import { PUBLIC_URL } from './shared/utils/publicUrl';
 import PerfilPage from './features/perfil/pages/PerfilPage';
 import LoginPage from './features/auth/pages/LoginPage';
 import OlvidePasswordPage from './features/auth/pages/OlvidePasswordPage';
@@ -15,6 +19,7 @@ import CompetenciaDetallePage from './features/competencias/pages/CompetenciaDet
 import SedesOrgPage from './features/sedes/pages/SedesOrgPage';
 
 const App = () => {
+  const { isAuthenticated, user } = useAuth();
   return (
     <div className="flex min-h-dvh flex-col bg-slate-50 pb-[var(--alto-barra-inferior,0px)]">
       <Navbar />
@@ -24,6 +29,21 @@ const App = () => {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/olvide-password" element={<OlvidePasswordPage />} />
           <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+          {/* Pública: se abre desde el link que manda el admin, con o sin cuenta. */}
+          <Route
+            path="/invitacion/:token"
+            element={
+              <InvitacionPage
+                autenticado={isAuthenticated}
+                cuenta={user?.email}
+                crearCuenta={{ href: `${PUBLIC_URL}/register?app=organizaciones` }}
+                onSumado={(organizacionId) => {
+                  localStorage.setItem(ORGANIZACION_STORAGE_KEY, organizacionId);
+                  window.location.assign('/dashboard');
+                }}
+              />
+            }
+          />
           {/* Una sola guarda para todas las rutas privadas: cada página nueva entra como hija acá. */}
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<DashboardOrgPage />} />

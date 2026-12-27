@@ -1,23 +1,20 @@
 import { useState, useEffect } from 'react';
 import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
-import ModalGestionAdministradoresEntidad from '../../../shared/components/modalGestionAdministradoresEntidad/ModalGestionAdministradoresEntidad';
-import { 
-  addOrganizacionAdministrador, 
-  getOrganizacionAdministradores, 
-  removeOrganizacionAdministrador,
-  updateOrganizacion 
-} from '../services/organizacionService';
+import { updateOrganizacion } from '../services/organizacionService';
+import { listCompetenciasByOrganizacion } from '../../competencias/services/competenciasService';
+import GestionStaff from '../../../shared/features/staff/GestionStaff';
+import type { Competencia } from '../../../shared/features/staff/staffService';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
-import { useOrgPermissions } from '../hooks/useOrgPermissions';
-import GestionMiembros from '../components/GestionMiembros';
 import { extraerYoutubeId } from '../../../shared/utils/youtube';
 
 const OrganizacionPage = () => {
   const { organizacionSeleccionada, recargarOrganizaciones } = useOrganizacion();
   const { addToast } = useToast();
-  const { can, loading: permissionsLoading } = useOrgPermissions(organizacionSeleccionada?.id || null);
-  const [modalAdminsOpen, setModalAdminsOpen] = useState(false);
+  const organizacionId = organizacionSeleccionada?.id;
+  const esAdmin = !!organizacionSeleccionada?.permisos.esAdmin;
+  // Para elegir cuáles organiza cada organizador.
+  const [competencias, setCompetencias] = useState<Competencia[]>([]);
   const [editMode, setEditMode] = useState(false);
   const [saving, setSaving] = useState(false);
   
@@ -55,6 +52,20 @@ const OrganizacionPage = () => {
     }
   }, [organizacionSeleccionada]);
 
+  useEffect(() => {
+    setCompetencias([]);
+    if (!organizacionId || !esAdmin) return;
+    let vigente = true;
+    listCompetenciasByOrganizacion(organizacionId)
+      .then((cs) => {
+        if (vigente) setCompetencias(cs.map((c) => ({ _id: c._id, nombre: c.nombre || 'Competencia' })));
+      })
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [organizacionId, esAdmin]);
+
   const videoFondoId = extraerYoutubeId(form.videoFondoUrl);
 
   const handleSave = async () => {
@@ -70,14 +81,6 @@ const OrganizacionPage = () => {
     } finally {
       setSaving(false);
     }
-  };
-
-  const handleAddAdmin = async (entityId: string, data: { email: string }) => {
-    await addOrganizacionAdministrador(entityId, { email: data.email });
-  };
-
-  const handleRemoveAdmin = async (entityId: string, adminId: string) => {
-    await removeOrganizacionAdministrador(entityId, adminId);
   };
 
   if (!organizacionSeleccionada) {
@@ -97,43 +100,14 @@ const OrganizacionPage = () => {
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold text-slate-900">{organizacionSeleccionada.nombre}</h1>
           <p className="text-sm text-slate-500">Panel de organización</p>
-          {!permissionsLoading && (
-            <div className="flex flex-wrap gap-1 mt-1">
-              {can.manageTeams && (
-                <span className="inline-flex items-center rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">
-                  🏆 Equipos
-                </span>
-              )}
-              {can.manageEvents && (
-                <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
-                  📅 Eventos
-                </span>
-              )}
-              {can.manageMembers && (
-                <span className="inline-flex items-center rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-800">
-                  👥 Miembros
-                </span>
-              )}
-              {can.manageFinances && (
-                <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800">
-                  💰 Finanzas
-                </span>
-              )}
-              {can.viewPrivate && (
-                <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800">
-                  👁️ Privado
-                </span>
-              )}
-            </div>
-          )}
         </div>
       </header>
 
-      <section className="grid gap-4 md:grid-cols-2">
+      <section>
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-slate-900">Información general</h2>
-            {!editMode ? (
+            {!esAdmin ? null : !editMode ? (
               <button 
                 onClick={() => setEditMode(true)}
                 className="text-sm font-medium text-brand-600 hover:text-brand-700 transition"
@@ -336,56 +310,16 @@ const OrganizacionPage = () => {
             </div>
           )}
         </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">Administradores</h2>
-            <button
-              onClick={() => setModalAdminsOpen(true)}
-              className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700"
-            >
-              Administrar
-            </button>
-          </div>
-          <p className="mt-2 text-sm text-slate-500">
-            Gestioná los administradores de esta organización
-          </p>
-        </div>
-
-        {can.manageMembers && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">Miembros</h2>
-              <span className="text-sm text-slate-500">
-                {permissionsLoading ? 'Cargando...' : 'Gestión completa'}
-              </span>
-            </div>
-            <p className="mt-2 text-sm text-slate-500">
-              Gestioná los miembros y roles de esta organización
-            </p>
-          </div>
-        )}
       </section>
 
-      {/* Sección de gestión de miembros */}
-      {can.manageMembers && (
-        <section className="space-y-6">
-          <GestionMiembros 
-            organizacionId={organizacionSeleccionada.id} 
-            canManageMembers={can.manageMembers} 
-          />
-        </section>
-      )}
-
-      <ModalGestionAdministradoresEntidad
-        isOpen={modalAdminsOpen}
-        onClose={() => setModalAdminsOpen(false)}
-        entityId={organizacionSeleccionada.id}
-        title="Administradores de la organización"
-        addFunction={handleAddAdmin}
-        getFunction={getOrganizacionAdministradores}
-        removeFunction={handleRemoveAdmin}
-      />
+      {esAdmin ? (
+        <GestionStaff
+          tipo="organizacion"
+          entidadId={organizacionSeleccionada.id}
+          entidadNombre={organizacionSeleccionada.nombre}
+          competencias={competencias}
+        />
+      ) : null}
     </div>
   );
 };

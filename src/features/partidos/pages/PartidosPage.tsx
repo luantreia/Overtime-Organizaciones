@@ -30,6 +30,7 @@ type ModalAbierto = { tipo: 'admin' | 'alineacion' | 'info'; partidoId: string }
 const PartidosPage = () => {
   const token = useToken();
   const { organizacionSeleccionada } = useOrganizacion();
+  const permisos = organizacionSeleccionada?.permisos;
   const { addToast } = useToast();
   const [todos, setTodos] = useState<Partido[]>([]);
   const [loading, setLoading] = useState(false);
@@ -62,7 +63,7 @@ const PartidosPage = () => {
         partidos = await getPartidosPorCompetencia(competenciaId);
       } else if (organizacionSeleccionada?.id) {
         // sin filtros: traer todos los partidos de todas las competencias de la organización
-        const comps = await listCompetenciasByOrganizacion(organizacionSeleccionada.id);
+        const comps = (await listCompetenciasByOrganizacion(organizacionSeleccionada.id)).filter((c) => permisos?.ve(c._id));
         const listas = await Promise.all(
           comps.map(c => getPartidosPorCompetencia(c._id).catch(() => [] as Partido[]))
         );
@@ -80,7 +81,7 @@ const PartidosPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [competenciaId, temporadaId, faseId, organizacionSeleccionada?.id, addToast]);
+  }, [competenciaId, temporadaId, faseId, organizacionSeleccionada?.id, permisos, addToast]);
 
   useEffect(() => {
     if (!organizacionSeleccionada?.id) {
@@ -107,9 +108,9 @@ const PartidosPage = () => {
     setCompetencias([]);
     if (!organizacionSeleccionada?.id) return;
     listCompetenciasByOrganizacion(organizacionSeleccionada.id)
-      .then((comps) => setCompetencias(comps as any))
+      .then((comps) => setCompetencias(comps.filter((c) => permisos?.ve(c._id)) as any))
       .catch(() => {});
-  }, [organizacionSeleccionada?.id]);
+  }, [organizacionSeleccionada?.id, permisos]);
 
   useEffect(() => {
     setTemporadas([]);
@@ -265,6 +266,8 @@ const PartidosPage = () => {
                     variante={partido.resultado ? 'resultado' : 'proximo'}
                     actions={
                       <>
+                        {permisos?.gestiona(partido.competencia?.id ?? competenciaId) ? (
+                        <>
                         <button
                           type="button"
                           onClick={() => handleAbrirAlineacion(partido.id)}
@@ -279,12 +282,16 @@ const PartidosPage = () => {
                         >
                           🖊️ Datos
                         </button>
+                        </>
+                        ) : null}
                         <button
                           type="button"
                           onClick={() => handleSeleccionar(partido.id)}
                           className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700"
                         >
-                          {partido.resultado ? 'Ver resultado' : 'Cargar resultado'}
+                          {!permisos?.gestiona(partido.competencia?.id ?? competenciaId)
+                            ? 'Estadísticas'
+                            : partido.resultado ? 'Ver resultado' : 'Cargar resultado'}
                         </button>
                       </>
                     }

@@ -20,6 +20,8 @@ type Props = {
   duracionTiempoMinutos: string;
   setDuracionTiempoMinutos: (v: string) => void;
   esAdmin: boolean;
+  /** Sumar gente a la competencia y eliminarla. */
+  esAdminOrganizacion: boolean;
   saving: boolean;
   onSubmit: (e: React.FormEvent) => void;
   adminEmail: string;
@@ -41,7 +43,7 @@ export default function GeneralSection(props: Props) {
     descripcion, setDescripcion,
     rankedEnabled, setRankedEnabled,
     duracionTiempoMinutos, setDuracionTiempoMinutos,
-    esAdmin, saving, onSubmit,
+    esAdmin, esAdminOrganizacion, saving, onSubmit,
     adminEmail, setAdminEmail,
     admins, onAgregarAdmin, onQuitarAdmin,
     onEliminarCompetenciaRequested,
@@ -123,19 +125,23 @@ export default function GeneralSection(props: Props) {
             <button disabled={!esAdmin || saving} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50" type="submit">
               {saving ? 'Guardando…' : 'Guardar cambios'}
             </button>
-            <button type="button" disabled={!esAdmin} onClick={onEliminarCompetenciaRequested} className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50">
-              Eliminar competencia
-            </button>
+            {esAdminOrganizacion ? (
+              <button type="button" onClick={onEliminarCompetenciaRequested} className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100">
+                Eliminar competencia
+              </button>
+            ) : null}
           </div>
         </form>
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-        <h2 className="text-lg font-semibold text-slate-900">Administradores</h2>
+        <h2 className="text-lg font-semibold text-slate-900">Quiénes la organizan</h2>
+        {esAdminOrganizacion ? (
         <form className="mt-4 flex flex-col gap-3 sm:flex-row" onSubmit={onAgregarAdmin}>
           <input type="email" placeholder="email@ejemplo.com" className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={adminEmail} onChange={(e)=>setAdminEmail(e.target.value)} />
-          <button disabled={!esAdmin} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50" type="submit">Agregar</button>
+          <button className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700" type="submit">Agregar</button>
         </form>
+        ) : null}
         <ul className="mt-4 divide-y divide-slate-200">
           {admins.map(a => (
             <li key={a._id} className="flex items-center justify-between py-2 text-sm">
@@ -143,7 +149,9 @@ export default function GeneralSection(props: Props) {
                 <p className="truncate font-medium text-slate-800">{a.nombre ?? a.email ?? a._id}</p>
                 <p className="truncate text-xs text-slate-500">{a.email ?? '—'}</p>
               </div>
-              <button type="button" disabled={!esAdmin} onClick={()=>onQuitarAdmin(a._id)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Quitar</button>
+              {esAdminOrganizacion ? (
+                <button type="button" onClick={()=>onQuitarAdmin(a._id)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Quitar</button>
+              ) : null}
             </li>
           ))}
           {admins.length === 0 ? <li className="py-2 text-xs text-slate-500">Sin administradores</li> : null}

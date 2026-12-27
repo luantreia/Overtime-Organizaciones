@@ -1,6 +1,6 @@
 import { authFetch } from '../../../shared/utils/authFetch';
 
-export type RolPlanillero = 'planillero' | 'arbitro' | 'mesa' | 'veedor';
+export type RolPlanillero = 'planillero' | 'arbitro' | 'mesa' | 'transmision' | 'veedor';
 
 export type BackendAsignacionPartido = {
   _id: string;
@@ -30,6 +30,7 @@ export const ROLES_PLANILLERO: Array<{ value: RolPlanillero; label: string; ayud
   { value: 'planillero', label: 'Planillero', ayuda: 'Carga jugadores, sets y resultado' },
   { value: 'arbitro', label: 'Árbitro', ayuda: 'Carga sets y resultado' },
   { value: 'mesa', label: 'Mesa', ayuda: 'Carga sets y estadísticas' },
+  { value: 'transmision', label: 'Transmisión', ayuda: 'Maneja cámaras, gráficos y videos' },
   { value: 'veedor', label: 'Veedor', ayuda: 'Solo observa, no carga nada' },
 ];
 

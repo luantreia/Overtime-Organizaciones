@@ -8,6 +8,7 @@ import {
   type BackendTemporada,
 } from '../services';
 import { useAuth } from '../../../app/providers/AuthContext';
+import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 
 export type Modalidad = 'Foam' | 'Cloth' | '';
 export type Categoria = 'Masculino' | 'Femenino' | 'Mixto' | 'Libre' | '';
@@ -109,8 +110,13 @@ export function useCompetenciaDetalle(competenciaId: string | undefined) {
     void recargar();
   }, [recargar]);
 
+  const { organizaciones } = useOrganizacion();
+  const permisos = organizaciones.find((o) => o.id === organizacionId)?.permisos;
+  /** Sumar gente a la competencia es sólo de quien administra la organización. */
+  const esAdminOrganizacion = permisos ? permisos.esAdmin : user?.rol === 'admin';
+
   const esAdmin = useMemo(() => {
-    if (esAdminBackend) return true;
+    if (esAdminBackend || permisos?.gestiona(competenciaId)) return true;
     if (user?.rol === 'admin' || user?.rol === 'manager' || user?.rol === 'editor') return true;
     if (user) {
       const uEmail = (user.email || '').trim().toLowerCase();
@@ -118,12 +124,15 @@ export function useCompetenciaDetalle(competenciaId: string | undefined) {
       if (uEmail && admins.some((a) => (a.email || '').trim().toLowerCase() === uEmail)) return true;
     }
     return false;
-  }, [esAdminBackend, user, admins]);
+  }, [esAdminBackend, permisos, competenciaId, user, admins]);
 
   return {
     datos,
     organizacionId,
     esAdmin,
+    esAdminOrganizacion,
+    puedeVideos: esAdmin || !!permisos?.videos,
+    puedeStats: esAdmin || !!permisos?.stats,
     admins,
     setAdmins,
     temporadas,

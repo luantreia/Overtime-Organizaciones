@@ -1,3 +1,4 @@
+import { PARTIDO_URL } from '../../../shared/utils/partidoUrl';
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
   getLeaderboard,
@@ -122,7 +123,6 @@ export default function CompetenciaRankedSection({
   // Broadcast rooms
   const [broadcastRoom, setBroadcastRoom] = useState<string>('cancha-1');
   const [rooms, setRooms] = useState<BroadcastRoom[]>([]);
-  const PARTIDO_URL = process.env.REACT_APP_PARTIDO_URL || 'https://partido.overtimedodgeball.com';
 
   // Sede / cancha donde se está jugando
   const [sedes, setSedes] = useState<Sede[]>([]);

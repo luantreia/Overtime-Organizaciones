@@ -15,7 +15,7 @@ type OrganizacionContextValue = {
 
 const OrganizacionContext = createContext<OrganizacionContextValue | undefined>(undefined);
 
-const ORGANIZACION_STORAGE_KEY = 'overtime_organizacion_actual';
+export const ORGANIZACION_STORAGE_KEY = 'overtime_organizacion_actual';
 
 export const OrganizacionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [organizaciones, setOrganizaciones] = useState<Organizacion[]>([]);

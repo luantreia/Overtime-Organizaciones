@@ -1,6 +1,7 @@
 import { toDatetimeLocalValue } from '../../../../utils/formatDate';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import ModalBase from '../../../../shared/components/ModalBase/ModalBase';
+import { authFetch } from '../../../../shared/utils/authFetch';
 import { ConfiguracionAvanzadaSection } from '../sections/SectionConfiguracionAvanzada';
 import { SeccionEstadisticasGenerales } from '../sections/SeccionEstadisticasGenerales';
 import { SeccionEstadisticasSetASet } from '../sections/SeccionEstadisticasSetASet';
@@ -61,6 +62,17 @@ export const ModalPartidoAdmin = ({ partidoId, token, onClose, onPartidoEliminad
   const [datosInicialesGenerales, setDatosInicialesGenerales] = useState<EstadisticaManualBackend[]>([]);
   const [hayDatosAutomaticosGenerales, setHayDatosAutomaticosGenerales] = useState<boolean>(false);
   const [alineacionModalAbierta, setAlineacionModalAbierta] = useState<boolean>(false);
+  // Borrar el partido o cambiar qué se ve en público: sólo quien lo gestiona.
+  const [puedeGestionar, setPuedeGestionar] = useState(false);
+  useEffect(() => {
+    let vigente = true;
+    authFetch<{ canManage?: boolean }>(`/partidos/${partidoId}/mis-permisos`)
+      .then((p) => vigente && setPuedeGestionar(!!p.canManage))
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [partidoId]);
   const [confirmEliminarAbierto, setConfirmEliminarAbierto] = useState<boolean>(false);
   const { addToast } = useToast();
 
@@ -332,11 +344,13 @@ export const ModalPartidoAdmin = ({ partidoId, token, onClose, onPartidoEliminad
           )}
         </div>
 
+        {puedeGestionar ? (
         <ConfiguracionAvanzadaSection
           partido={partido}
           onCambiarModoVisualizacion={handleCambiarModoVisualizacion}
           onEliminarPartido={handleEliminarPartido}
         />
+        ) : null}
       </div>
 
       {capturaSetAbierta && (

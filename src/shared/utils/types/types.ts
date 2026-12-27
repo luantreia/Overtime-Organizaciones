@@ -54,6 +54,21 @@ export interface Organizacion {
   redesSociales?: RedesSociales;
   /** Video de YouTube que Public usa de fondo en el header de la organización. */
   videoFondoUrl?: string;
+  permisos: PermisosOrganizacion;
+}
+
+export interface PermisosOrganizacion {
+  /** Puede todo, y es quien suma gente. */
+  esAdmin: boolean;
+  creaCompetencias: boolean;
+  videos: boolean;
+  stats: boolean;
+  /** Organiza esa competencia. */
+  gestiona: (competenciaId?: string) => boolean;
+  /** La tiene que ver en las listas. */
+  ve: (competenciaId?: string) => boolean;
+  /** Planillero o árbitro: trabaja en los partidos que le asignan, desde Overtime Partido. */
+  soloPartidos: boolean;
 }
 
 // ========================================
