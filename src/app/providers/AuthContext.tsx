@@ -5,11 +5,18 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { login as loginRequest, getProfile } from '../../features/auth/services/authService';
 import type { Usuario } from '../../types';
 import { identificarUsuario } from '../../shared/observabilidad/sentry';
+import {
+  alVolverALaApp,
+  cerrarSesionCompartida,
+  compartirSesion,
+  sincronizarSesion,
+} from '../../shared/utils/sesionCompartida';
 
 type AuthContextValue = {
   user: Usuario | null;
@@ -54,6 +61,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(() => getStoredToken());
+  // Sin sesión propia se espera a saber si hay una abierta en otra app, para no mostrar el login de más.
+  const [buscandoSesion, setBuscandoSesion] = useState<boolean>(() => !getStoredToken());
+  const usuarioActual = useRef<string | null>(null);
+  usuarioActual.current = user?.id ?? null;
 
   const handleProfileLoad = useCallback(async () => {
     try {
@@ -80,12 +91,34 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
   }, [handleProfileLoad, token]);
 
+  /** Toma la sesión abierta (o cerrada) desde otra app de Overtime. */
+  useEffect(() => {
+    const sincronizar = async () => {
+      const resultado = await sincronizarSesion<Usuario>();
+      // Misma cuenta: sólo se renovaron los tokens guardados. Tocar el estado recargaría la pantalla
+      // y se perdería lo que se esté cargando.
+      if (resultado.tipo === 'abierta' && resultado.sesion.user.id !== usuarioActual.current) {
+        const { sesion } = resultado;
+        setToken(sesion.accessToken);
+        setUser(sesion.user);
+        setError(null);
+      }
+      if (resultado.tipo === 'cerrada') {
+        setUser(null);
+        setToken(null);
+      }
+    };
+    void sincronizar().finally(() => setBuscandoSesion(false));
+    return alVolverALaApp(() => void sincronizar());
+  }, []);
+
   const login = useCallback(async (email: string, password: string) => {
     try {
       setLoading(true);
       const { accessToken, refreshToken: rt, user } = await loginRequest({ email, password });
       setStoredToken(accessToken);
       setStoredRefreshToken(rt);
+      compartirSesion(rt);
       setToken(accessToken);
       setUser(user);
       setError(null);
@@ -105,6 +138,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const logout = useCallback(() => {
     setStoredToken(null);
     setStoredRefreshToken(null);
+    cerrarSesionCompartida();
     setUser(null);
     setToken(null);
   }, []);
@@ -126,7 +160,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const value = useMemo(
     () => ({
       user,
-      loading,
+      loading: loading || buscandoSesion,
       error,
       isAuthenticated: Boolean(user),
       token,
@@ -134,7 +168,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       logout,
       refreshProfile,
     }),
-    [user, loading, error, token, login, logout, refreshProfile]
+    [user, loading, buscandoSesion, error, token, login, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

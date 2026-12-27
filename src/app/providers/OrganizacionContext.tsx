@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { getOrganizacionesDelUsuario } from '../../features/organizacion/services/organizacionService';
 import type { Organizacion } from '../../types';
+import { useAuth } from './AuthContext';
 
 type OrganizacionContextValue = {
   organizaciones: Organizacion[];
@@ -21,8 +22,18 @@ export const OrganizacionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [organizacionSeleccionada, setOrganizacionSeleccionada] = useState<Organizacion | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState(false);
+  // Se cargan por usuario: al montar todavía puede no haber sesión (login, o la de otra app llegando).
+  const { user, loading: cargandoSesion } = useAuth();
+  const usuarioId = user?.id ?? null;
 
   const cargarOrganizaciones = useCallback(async () => {
+    if (!usuarioId) {
+      setOrganizaciones([]);
+      setOrganizacionSeleccionada(null);
+      setError(false);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError(false);
@@ -47,7 +58,7 @@ export const OrganizacionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [usuarioId]);
 
   useEffect(() => {
     void cargarOrganizaciones();
@@ -70,12 +81,12 @@ export const OrganizacionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     () => ({
       organizaciones,
       organizacionSeleccionada,
-      loading,
+      loading: loading || (cargandoSesion && !usuarioId),
       error,
       seleccionarOrganizacion,
       recargarOrganizaciones: cargarOrganizaciones,
     }),
-    [organizaciones, organizacionSeleccionada, loading, error, seleccionarOrganizacion, cargarOrganizaciones]
+    [organizaciones, organizacionSeleccionada, loading, cargandoSesion, usuarioId, error, seleccionarOrganizacion, cargarOrganizaciones]
   );
 
   return <OrganizacionContext.Provider value={value}>{children}</OrganizacionContext.Provider>;
