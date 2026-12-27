@@ -1,7 +1,7 @@
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 
 /** Public: ahí se pide la organización (Perfil → Crear entidades → Organización). */
-const PUBLIC_URL = (process.env.REACT_APP_PUBLIC_URL || 'https://overtime-public.vercel.app').replace(/\/+$/, '');
+const PUBLIC_URL = (process.env.REACT_APP_PUBLIC_URL || 'https://overtimedodgeball.com').replace(/\/+$/, '');
 
 const caja = 'rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-12 text-center';
 

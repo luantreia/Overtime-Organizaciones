@@ -122,7 +122,7 @@ export default function CompetenciaRankedSection({
   // Broadcast rooms
   const [broadcastRoom, setBroadcastRoom] = useState<string>('cancha-1');
   const [rooms, setRooms] = useState<BroadcastRoom[]>([]);
-  const PARTIDO_URL = process.env.REACT_APP_PARTIDO_URL || 'https://overtime-partido.vercel.app';
+  const PARTIDO_URL = process.env.REACT_APP_PARTIDO_URL || 'https://partido.overtimedodgeball.com';
 
   // Sede / cancha donde se está jugando
   const [sedes, setSedes] = useState<Sede[]>([]);
