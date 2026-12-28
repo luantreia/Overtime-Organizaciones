@@ -1,5 +1,5 @@
 import type { PartidoEstado } from '../../../../shared/types/modelos.generado';
-import { toDatetimeLocalValue } from '../../../../utils/formatDate';
+import { esSoloDia, fechaDesdeInput, formatFechaPartido, valorInputPartido } from '../../../../shared/utils/fechaPartido';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ModalBase from '../../../../shared/components/ModalBase/ModalBase';
 import {
@@ -69,7 +69,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
       const detalle = await getPartidoDetallado(partidoId);
       setPartido(detalle);
       setDatosEdicion({
-        fecha: detalle.fecha ? toDatetimeLocalValue(detalle.fecha) : '',
+        fecha: valorInputPartido(detalle.fecha),
         fechaConfirmada: (detalle as any).fechaConfirmada !== false,
         lugar: lugarDe(detalle),
         estado: detalle.estado || 'programado',
@@ -131,7 +131,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
       const payload = {
         ...rest,
         ...lugarParaGuardar(lugar),
-        fecha: fecha ? new Date(fecha).toISOString() : undefined,
+        fecha: fechaDesdeInput(fecha, partido?.fecha),
       };
       await editarPartido(partidoId, payload);
       await cargar();
@@ -309,6 +309,9 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
                         }
                         className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                       />
+                      {esSoloDia(partido?.fecha) && (
+                      <p className="mt-1 px-1 text-xs text-slate-600">Todavía no tiene hora. Si dejás 00:00, se guarda sólo el día.</p>
+                    )}
                       <label className="mt-1.5 flex items-center gap-2 px-1 text-xs text-slate-600">
                         <input
                           type="checkbox"
@@ -622,13 +625,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
                         <div>
                           <p className="text-2xs text-slate-500 leading-none">Fecha y Hora</p>
                           <p className="text-sm font-semibold text-slate-800">
-                            {partido.fecha ? new Date(partido.fecha).toLocaleDateString('es-ES', { 
-                              weekday: 'long', 
-                              day: 'numeric', 
-                              month: 'long',
-                              hour: '2-digit',
-                              minute: '2-digit'
-                            }) : 'No establecida'}
+                            {partido.fecha ? formatFechaPartido(partido.fecha, { weekday: 'long', day: 'numeric', month: 'long' }) : 'No establecida'}
                           </p>
                         </div>
                       </div>

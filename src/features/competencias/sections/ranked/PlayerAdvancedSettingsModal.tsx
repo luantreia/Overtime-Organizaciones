@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { fechaDePartido } from '../../../../shared/utils/fechaPartido';
 import { Overlay } from 'overtime-kit';
 import { Button } from '../../../../shared/components/ui';
 import { getPlayerRatingDetail, recalculatePlayerRating, deletePlayerRating, deleteMatchPlayerSnapshot } from '../../../ranked/services/rankedService';
@@ -172,7 +173,7 @@ export const PlayerAdvancedSettingsModal: React.FC<PlayerAdvancedSettingsModalPr
                          {history.map((h, i) => (
                            <tr key={h._id} className="hover:bg-slate-50">
                               <td className="p-1.5 sm:p-2">
-                                 <p className="font-bold">{new Date(h.partidoId?.fecha || h.createdAt).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })}</p>
+                                 <p className="font-bold">{(fechaDePartido(h.partidoId?.fecha) ?? new Date(h.createdAt)).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })}</p>
                                  <p className="text-2xs text-muted">..{(h.partidoId?._id || h.partidoId || '').slice(-4)}</p>
                               </td>
                               <td className="p-1.5 sm:p-2 text-center">

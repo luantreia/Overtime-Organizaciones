@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { Partido } from '../../../types';
-import { formatDate, formatDateTime } from '../../../utils/formatDate';
+import { formatFechaPartido } from '../../utils/fechaPartido';
 
 export interface PartidoCardProps {
   partido: Partido;
@@ -33,10 +33,8 @@ const badgeStyles = {
 } as const;
 
 const PartidoCard = ({ partido, variante = 'proximo', actions, onClick }: PartidoCardProps) => {
-  const fechaTexto = partido.fecha && partido.hora
-    ? formatDateTime(`${partido.fecha}T${partido.hora}`)
-    : partido.fecha
-    ? formatDate(partido.fecha)
+  const fechaTexto = partido.fecha
+    ? formatFechaPartido(partido.hora ? `${partido.fecha}T${partido.hora}` : partido.fecha)
     : 'Fecha no disponible';
 
   const estado = partido.estado || 'programado';

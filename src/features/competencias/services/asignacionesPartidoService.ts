@@ -1,4 +1,5 @@
 import { authFetch } from '../../../shared/utils/authFetch';
+import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 
 export type RolPlanillero = 'planillero' | 'arbitro' | 'mesa' | 'transmision' | 'veedor';
 
@@ -55,9 +56,8 @@ export async function revocarAsignacion(id: string) {
 
 /** Fin del día de la fecha dada, en hora local — el default para una asignación de un partido. */
 export function finDelDia(fecha?: string): string | undefined {
-  if (!fecha) return undefined;
-  const d = new Date(fecha);
-  if (Number.isNaN(d.getTime())) return undefined;
+  const d = fechaDePartido(fecha);
+  if (!d) return undefined;
   d.setHours(23, 59, 59, 999);
   return d.toISOString();
 }

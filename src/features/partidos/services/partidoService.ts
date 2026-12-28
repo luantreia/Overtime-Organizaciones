@@ -3,6 +3,7 @@ import type { PartidoCategoria, PartidoEtapa, PartidoModalidad, PartidoModoEstad
 import type { PartidoEstado } from '../../../shared/types/modelos.generado';
 import { lugarParaGuardar, textoLugar, type Lugar } from '../../../shared/features/sedes/SelectorSede';
 import { authFetch } from '../../../shared/utils/authFetch';
+import { diaPartido, fechaParaGuardar, horaPartido } from '../../../shared/utils/fechaPartido';
 import type { Partido, JugadorPartido, Competencia } from '../../../types';
 
 type PartidoQuery = {
@@ -32,7 +33,7 @@ export const crearPartidoCompetencia = async (payload: {
     body: {
       equipoLocal: payload.equipoLocalId,
       equipoVisitante: payload.equipoVisitanteId,
-      fecha: payload.fecha,
+      fecha: fechaParaGuardar(payload.fecha, payload.hora),
       ubicacion: payload.ubicacion,
       competencia: payload.competenciaId,
       fase: payload.faseId,
@@ -263,9 +264,8 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
 
   const estado = mapEstadoPartido(partido.estado);
 
-  const fechaOriginal = partido.fecha;
-  const [fechaISO, horaISO] = fechaOriginal.includes('T') ? fechaOriginal.split('T') : [fechaOriginal, undefined];
-  const hora = horaISO ? horaISO.replace('Z', '').slice(0, 5) : undefined;
+  const fecha = diaPartido(partido.fecha);
+  const hora = horaPartido(partido.fecha);
 
   let rivalNombre = visitante?.nombre ?? local?.nombre ?? partido.nombrePartido ?? 'Rival';
   if (esLocal && visitante?.nombre) {
@@ -291,7 +291,7 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
 
   const mapped: Partido = {
     id: partido._id,
-    fecha: fechaISO,
+    fecha,
     hora,
     rival: rivalNombre,
     estado,
@@ -400,8 +400,7 @@ export const crearPartidoAmistoso = async (payload: PartidoCreatePayload): Promi
       equipoLocal: payload.equipoId,
       rival: payload.rival,
       equipoVisitante: payload.rivalId,
-      fecha: payload.fecha,
-      hora: payload.hora,
+      fecha: fechaParaGuardar(payload.fecha, payload.hora),
       ...(payload.lugar ? lugarParaGuardar(payload.lugar) : {}),
       tipo: 'amistoso',
       modalidad: payload.modalidad,
@@ -426,6 +425,10 @@ export const actualizarPartido = async (
   if (payload.escenario !== undefined && payload.ubicacion === undefined) {
     body.ubicacion = payload.escenario;
   }
+
+  // El modelo no tiene `hora`: día y hora viajan juntos en `fecha`.
+  if (payload.fecha && payload.hora) body.fecha = fechaParaGuardar(payload.fecha, payload.hora);
+  delete body.hora;
 
   delete body.escenario;
 

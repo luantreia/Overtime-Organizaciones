@@ -1,4 +1,5 @@
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
+import { porMomento } from '../utils/cuandoSeJuega';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Tabs } from 'overtime-kit';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
@@ -73,7 +74,7 @@ const PartidosPage = () => {
         return;
       }
       // Ordenar por fecha ascendente (más próximos primero)
-      const ordenados = [...partidos].sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
+      const ordenados = [...partidos].sort(porMomento);
       setTodos(ordenados);
     } catch (error) {
       console.error(error);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 import { StarIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { Button } from 'overtime-kit';
 import { useConfirm, useToast } from '../../../shared/components/Toast/ToastProvider';
@@ -14,7 +15,7 @@ const inputCls =
 const errorTexto = (err: unknown) => (err instanceof Error ? err.message : 'Error inesperado');
 
 const nombrePartido = (p: Partido) => {
-  const fecha = p.fecha ? new Date(p.fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) : '';
+  const fecha = fechaDePartido(p.fecha)?.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) ?? '';
   const equipos = `${p.equipoLocal?.nombre ?? p.localNombre ?? 'Local'} vs ${p.equipoVisitante?.nombre ?? p.visitanteNombre ?? 'Visitante'}`;
   return [fecha, equipos].filter(Boolean).join(' · ');
 };

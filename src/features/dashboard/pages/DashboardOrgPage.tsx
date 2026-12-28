@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { cuandoSeJuega, porMomento } from '../../partidos/utils/cuandoSeJuega';
 import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { Link } from 'react-router-dom';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
@@ -116,9 +117,11 @@ const DashboardOrgPage = () => {
         for (const { competencia, detalle, partidos } of resultados) {
           for (const p of partidos) {
             if (p.estado !== 'programado' && p.estado !== 'en_juego' && p.estado !== 'suspendido') continue;
-            const fechaPartido = new Date(p.hora ? `${p.fecha}T${p.hora}` : p.fecha);
-            if (Number.isNaN(fechaPartido.getTime())) continue;
-            if (fechaPartido < ahora) pendientes.push({ ...p, competenciaId: competencia._id });
+            const fechaPartido = cuandoSeJuega(p);
+            if (!fechaPartido) continue;
+            // Sin hora cargada, recién está pendiente cuando terminó el día.
+            const vence = p.hora ? fechaPartido : new Date(fechaPartido.getTime() + 24 * 60 * 60 * 1000);
+            if (vence < ahora) pendientes.push({ ...p, competenciaId: competencia._id });
             else if (fechaPartido <= en7dias) proximos.push(p);
           }
 
@@ -216,8 +219,8 @@ const DashboardOrgPage = () => {
         };
         progresoAcumulado.sort((a, b) => calcularAtraso(b) - calcularAtraso(a));
 
-        pendientes.sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
-        proximos.sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
+        pendientes.sort(porMomento);
+        proximos.sort(porMomento);
 
         setPartidosPendientes(pendientes);
         setPartidosProximos(proximos);

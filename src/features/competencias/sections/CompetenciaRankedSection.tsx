@@ -1,4 +1,5 @@
 import { PARTIDO_URL } from '../../../shared/utils/partidoUrl';
+import { porMomento } from '../../partidos/utils/cuandoSeJuega';
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
   getLeaderboard,
@@ -261,7 +262,7 @@ export default function CompetenciaRankedSection({
           m.modalidad === modalidad &&
           m.categoria === categoria
         )
-        .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+        .sort((a, b) => porMomento(b, a));
       const visibles = soloAbiertos ? ranked.filter((m: any) => m.estado !== 'finalizado') : ranked;
       setRecentMatchesTotal(visibles.length);
       setRecentMatches(visibles.slice(0, recentMatchesLimit));

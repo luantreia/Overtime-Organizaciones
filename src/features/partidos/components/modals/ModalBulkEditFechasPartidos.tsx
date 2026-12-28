@@ -70,8 +70,7 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated }: M
     const payload: Record<string, unknown> = {};
     if (etapa.trim()) payload.etapa = etapa.trim();
     // Cargar la fecha desde la edición rápida la confirma.
-    if (fecha) { payload.fecha = fecha; payload.fechaConfirmada = true; }
-    if (hora) payload.hora = hora;
+    if (fecha) payload.fechaConfirmada = true;
     if (lugar.sede || lugar.ubicacion.trim()) Object.assign(payload, lugarParaGuardar(lugar));
     if (estado) payload.estado = estado;
     if (marcadorLocal !== '') payload.marcadorLocal = Number(marcadorLocal);
@@ -80,7 +79,12 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated }: M
 
     try {
       await Promise.all(
-        selectedIds.map((id) => actualizarPartido(id, payload))
+        selectedIds.map((id) => {
+          if (!fecha && !hora) return actualizarPartido(id, payload);
+          // Lo que no se cambia (el día o la hora) queda como estaba en cada partido.
+          const actual = partidos.find((p) => p.id === id);
+          return actualizarPartido(id, { ...payload, fecha: fecha || actual?.fecha, hora: hora || actual?.hora });
+        })
       );
       onUpdated();
       onClose();

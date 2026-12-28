@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Button, Card } from '../../../../shared/components/ui';
+import { formatFechaPartido } from '../../../../shared/utils/fechaPartido';
 
 interface RankedAdminToolsProps {
   convertId: string;
@@ -97,7 +98,7 @@ export const RankedAdminTools: React.FC<RankedAdminToolsProps> = ({
                           </span>
                        </div>
                        <span className="text-2xs text-muted font-medium mt-1">
-                          {new Date(m.fecha).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                          {formatFechaPartido(m.hora ? `${m.fecha}T${m.hora}` : m.fecha)}
                        </span>
                     </div>
                     

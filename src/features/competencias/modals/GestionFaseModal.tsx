@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 import { Link } from 'react-router-dom';
 import ConfirmModal from '../../../shared/components/ConfirmModal/ConfirmModal';
 import type { BackendFase, BackendParticipacionFase, BackendParticipacionTemporada } from '../services';
@@ -795,7 +796,7 @@ export default function GestionParticipantesFaseModal({
               title={puedeEditarFecha ? 'Editar fecha y hora' : undefined}
             >
               <span className="text-xs font-medium text-slate-500">
-                {new Date(p.fecha).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })} {p.hora ? `· ${p.hora}` : ''}
+                {fechaDePartido(p.fecha)?.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })} {p.hora ? `· ${p.hora}` : ''}
               </span>
               {puedeEditarFecha && (
                 <svg viewBox="0 0 16 16" fill="currentColor" className="h-2.5 w-2.5 text-muted [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">

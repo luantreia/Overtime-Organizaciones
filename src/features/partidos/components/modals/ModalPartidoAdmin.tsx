@@ -1,4 +1,4 @@
-import { toDatetimeLocalValue } from '../../../../utils/formatDate';
+import { valorInputPartido } from '../../../../shared/utils/fechaPartido';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import ModalBase from '../../../../shared/components/ModalBase/ModalBase';
 import { authFetch } from '../../../../shared/utils/authFetch';
@@ -100,7 +100,7 @@ export const ModalPartidoAdmin = ({ partidoId, token, onClose, onPartidoEliminad
       
       setPartido(partidoConSets);
       setDatosEdicion({
-        fecha: partidoDetalle.fecha ? toDatetimeLocalValue(partidoDetalle.fecha) : '',
+        fecha: valorInputPartido(partidoDetalle.fecha),
         ubicacion: partidoDetalle.ubicacion || '',
         estado: partidoDetalle.estado || 'programado',
         nombrePartido: partidoDetalle.nombrePartido || '',

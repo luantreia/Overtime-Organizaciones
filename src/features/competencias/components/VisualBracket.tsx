@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 import type { Partido } from '../../../types';
 import { derivarRondas, extraerTercerPuesto, etapasSecuencialesAMostrar, construirEnlaces, ETAPA_LABELS, type EtapaConocida } from './derivarRondas';
 import { useConectoresLlave } from './useConectoresLlave';
@@ -189,7 +190,7 @@ export const VisualBracket: React.FC<VisualBracketProps> = ({ matches, onMatchCl
                     </div>
                     <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-2.5 py-1">
                       <span className="text-2xs font-black uppercase italic text-muted">ID: {m.id.slice(-4)}</span>
-                      <span className="text-2xs font-bold text-muted">{new Date(m.fecha).toLocaleDateString()}</span>
+                      <span className="text-2xs font-bold text-muted">{fechaDePartido(m.fecha)?.toLocaleDateString()}</span>
                     </div>
                   </div>
                 );
