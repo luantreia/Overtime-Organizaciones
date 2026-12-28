@@ -1,6 +1,8 @@
 import { useMemo, useState, useEffect } from 'react';
 import ModalBase from '../../../../shared/components/ModalBase/ModalBase';
 import type { Partido } from '../../../../types';
+import { useOrganizacion } from '../../../../app/providers/OrganizacionContext';
+import SelectorSede, { LUGAR_VACIO, lugarParaGuardar, type Lugar } from '../../../../shared/features/sedes/SelectorSede';
 import { actualizarPartido } from '../../services/partidoService';
 
 interface ModalBulkEditFechasPartidosProps {
@@ -23,7 +25,8 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated }: M
   const [etapa, setEtapa] = useState('');
   const [fecha, setFecha] = useState('');
   const [hora, setHora] = useState('');
-  const [ubicacion, setUbicacion] = useState('');
+  const { organizacionSeleccionada } = useOrganizacion();
+  const [lugar, setLugar] = useState<Lugar>(LUGAR_VACIO);
   const [estado, setEstado] = useState<string>('');
   const [marcadorLocal, setMarcadorLocal] = useState<string>('');
   const [marcadorVisitante, setMarcadorVisitante] = useState<string>('');
@@ -39,7 +42,7 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated }: M
       setEtapa('');
       setFecha('');
       setHora('');
-      setUbicacion('');
+      setLugar(LUGAR_VACIO);
       setEstado('');
       setMarcadorLocal('');
       setMarcadorVisitante('');
@@ -69,7 +72,7 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated }: M
     // Cargar la fecha desde la edición rápida la confirma.
     if (fecha) { payload.fecha = fecha; payload.fechaConfirmada = true; }
     if (hora) payload.hora = hora;
-    if (ubicacion.trim()) payload.ubicacion = ubicacion.trim();
+    if (lugar.sede || lugar.ubicacion.trim()) Object.assign(payload, lugarParaGuardar(lugar));
     if (estado) payload.estado = estado;
     if (marcadorLocal !== '') payload.marcadorLocal = Number(marcadorLocal);
     if (marcadorVisitante !== '') payload.marcadorVisitante = Number(marcadorVisitante);
@@ -169,16 +172,7 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated }: M
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
               />
             </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Ubicación / cancha
-              <input
-                type="text"
-                value={ubicacion}
-                onChange={(e) => setUbicacion(e.target.value)}
-                placeholder="Cancha Central"
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-              />
-            </label>
+            <SelectorSede value={lugar} onChange={setLugar} organizacionId={organizacionSeleccionada?.id} textoVacio="No cambiar" />
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block text-sm font-medium text-slate-700">

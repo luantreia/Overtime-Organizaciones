@@ -11,7 +11,9 @@ import {
 } from '../../services/partidoService';
 import type { Competencia } from '../../../../types';
 import { getParticipaciones as getCompetencias } from '../../../competencias/services/equipoCompetenciaService';
+import { useOrganizacion } from '../../../../app/providers/OrganizacionContext';
 import { useToast } from '../../../../shared/components/Toast/ToastProvider';
+import SelectorSede, { lugarDe, lugarParaGuardar, textoLugar, type Lugar } from '../../../../shared/features/sedes/SelectorSede';
 import { extraerYoutubeId } from '../../../../shared/utils/youtube';
 import ConfirmModal from '../../../../shared/components/ConfirmModal/ConfirmModal';
 
@@ -25,6 +27,7 @@ interface ModalInformacionPartidoProps {
 
 const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: ModalInformacionPartidoProps) => {
   const { addToast } = useToast();
+  const { organizacionSeleccionada } = useOrganizacion();
   const [partido, setPartido] = useState<PartidoDetallado | null>(null);
   const [loading, setLoading] = useState(false);
   const [modoEdicion, setModoEdicion] = useState(false);
@@ -34,7 +37,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
   const [datosEdicion, setDatosEdicion] = useState<{
     fecha: string;
     fechaConfirmada: boolean;
-    ubicacion: string;
+    lugar: Lugar;
     estado: PartidoEstado;
     nombrePartido: string;
     marcadorLocal: number;
@@ -68,7 +71,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
       setDatosEdicion({
         fecha: detalle.fecha ? toDatetimeLocalValue(detalle.fecha) : '',
         fechaConfirmada: (detalle as any).fechaConfirmada !== false,
-        ubicacion: detalle.ubicacion || '',
+        lugar: lugarDe(detalle),
         estado: detalle.estado || 'programado',
         nombrePartido: detalle.nombrePartido || '',
         marcadorLocal: detalle.marcadorLocal || 0,
@@ -124,9 +127,10 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
       return;
     }
     try {
-      const { fecha, ...rest } = datosEdicion;
+      const { fecha, lugar, ...rest } = datosEdicion;
       const payload = {
         ...rest,
+        ...lugarParaGuardar(lugar),
         fecha: fecha ? new Date(fecha).toISOString() : undefined,
       };
       await editarPartido(partidoId, payload);
@@ -324,17 +328,11 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
                         </p>
                       )}
                     </div>
-                    <div>
-                      <label htmlFor="modalinformacionpartido-ubicacion-cancha" className="block text-[11px] font-bold text-slate-500 uppercase mb-1 ml-1">Ubicación / Cancha</label>
-                      <input id="modalinformacionpartido-ubicacion-cancha"
-                        type="text"
-                        value={datosEdicion.ubicacion}
-                        onChange={(e) =>
-                          setDatosEdicion((prev) => (prev ? { ...prev, ubicacion: e.target.value } : prev))
-                        }
-                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                      />
-                    </div>
+                    <SelectorSede
+                      value={datosEdicion.lugar}
+                      onChange={(lugar) => setDatosEdicion((prev) => (prev ? { ...prev, lugar } : prev))}
+                      organizacionId={organizacionSeleccionada?.id}
+                    />
                     <div className="col-span-full">
                       <label htmlFor="modalinformacionpartido-video-de-youtube-en-vivo-o-fin" className="block text-[11px] font-bold text-slate-500 uppercase mb-1 ml-1">Video de YouTube (en vivo o final)</label>
                       <input id="modalinformacionpartido-video-de-youtube-en-vivo-o-fin"
@@ -638,7 +636,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
                         <div className="w-1 h-8 rounded-full bg-emerald-500 opacity-20" />
                         <div>
                           <p className="text-2xs text-slate-500 leading-none">Ubicación / Cancha</p>
-                          <p className="text-sm font-semibold text-slate-800">{partido.ubicacion || 'Sin asignar'}</p>
+                          <p className="text-sm font-semibold text-slate-800">{textoLugar(partido) || 'Sin asignar'}</p>
                         </div>
                       </div>
                     </div>

@@ -1,6 +1,7 @@
 import type { SetPartidoEstadoSet } from '../../../shared/types/modelos.generado';
 import type { PartidoCategoria, PartidoEtapa, PartidoModalidad, PartidoModoEstadisticas, PartidoModoVisualizacion } from '../../../shared/types/modelos.generado';
 import type { PartidoEstado } from '../../../shared/types/modelos.generado';
+import { lugarParaGuardar, textoLugar, type Lugar } from '../../../shared/features/sedes/SelectorSede';
 import { authFetch } from '../../../shared/utils/authFetch';
 import type { Partido, JugadorPartido, Competencia } from '../../../types';
 
@@ -46,6 +47,9 @@ export const crearPartidoCompetencia = async (payload: {
 };
 
 type PartidoUpdatePayload = {
+  /** Con sede, el servidor copia su nombre en `ubicacion`. */
+  sede?: string | null;
+  cancha?: string | null;
   estado?: Partido['estado'] | BackendPartido['estado'];
   escenario?: Partido['escenario'];
   ubicacion?: string;
@@ -68,7 +72,7 @@ type PartidoCreatePayload = {
   rival: string;
   fecha: string;
   hora?: string;
-  escenario?: string;
+  lugar?: Lugar;
   rivalId: string;
   modalidad: PartidoModalidad;
   categoria: PartidoCategoria;
@@ -174,6 +178,8 @@ type BackendPartido = {
   nombrePartido?: string;
   fecha: string;
   ubicacion?: string;
+  sede?: { _id: string; nombre?: string } | string | null;
+  cancha?: string | null;
   competencia?: BackendCompetencia | string;
   fase?: { _id: string } | string;
   equipoLocal?: BackendEquipoRef | string;
@@ -289,7 +295,7 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
     hora,
     rival: rivalNombre,
     estado,
-    escenario: partido.ubicacion,
+    escenario: textoLugar(partido),
     competencia,
     faseId: typeof partido.fase === 'string' ? partido.fase : partido.fase?._id,
     etapa: partido.etapa,
@@ -396,7 +402,7 @@ export const crearPartidoAmistoso = async (payload: PartidoCreatePayload): Promi
       equipoVisitante: payload.rivalId,
       fecha: payload.fecha,
       hora: payload.hora,
-      escenario: payload.escenario,
+      ...(payload.lugar ? lugarParaGuardar(payload.lugar) : {}),
       tipo: 'amistoso',
       modalidad: payload.modalidad,
       categoria: payload.categoria,
