@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
+import FormularioSede, { tieneUbicacion, type DatosSede } from '../../../shared/features/sedes/FormularioSede';
 import {
   SedeService,
   USOS_SEDE,
@@ -15,7 +16,7 @@ import {
 
 /**
  * Sedes de la organización:
- * - las propias, con con quién se comparten y para qué (ej. el club presta la cancha a su equipo
+ * - las propias, con sus datos y su punto en el mapa, con quién se comparten y para qué (ej. el club presta la cancha a su equipo
  *   para jugar de local y a la liga para jornadas y eventos);
  * - reclamar una sede existente (la aprueban sus admins actuales, o Overtime si no tiene);
  * - crear una sede nueva a nombre de la organización.
@@ -144,10 +145,10 @@ const SedesOrgPage = () => {
   const orgId = organizacionSeleccionada?.id ?? '';
   const [propias, setPropias] = useState<Sede[]>([]);
   const [todas, setTodas] = useState<Sede[]>([]);
-  const [abierta, setAbierta] = useState<string | null>(null);
+  const [abierta, setAbierta] = useState<{ id: string; modo: 'editar' | 'compartir' } | null>(null);
   const [q, setQ] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
-  const [nueva, setNueva] = useState({ nombre: '', direccion: '', canchas: '' });
+  const [creadas, setCreadas] = useState(0);
 
   const cargar = async () => {
     if (!orgId) return;
@@ -176,20 +177,19 @@ const SedesOrgPage = () => {
     }
   };
 
-  const crear = async () => {
-    if (!nueva.nombre.trim()) return;
-    try {
-      await SedeService.crear({
-        nombre: nueva.nombre.trim(),
-        direccion: nueva.direccion.trim() || undefined,
-        canchas: nueva.canchas.split(',').map((c) => c.trim()).filter(Boolean),
-        organizacion: orgId,
-      });
-      setNueva({ nombre: '', direccion: '', canchas: '' });
-      await cargar();
-    } catch (e: any) {
-      setAviso(e?.message ?? 'No se pudo crear la sede');
-    }
+  const crear = async (datos: DatosSede) => {
+    await SedeService.crear({ ...datos, organizacion: orgId });
+    setAviso(`Creaste la sede "${datos.nombre}".`);
+    setCreadas((n) => n + 1);
+    // La sede ya se guardó: si falla la recarga, no se muestra como error de creación.
+    await cargar().catch(() => undefined);
+  };
+
+  const editar = async (s: Sede, datos: DatosSede) => {
+    await SedeService.actualizar(s.id, datos);
+    setPropias((ps) => ps.map((x) => (x.id === s.id ? { ...x, ...datos } : x)));
+    setAbierta(null);
+    setAviso(`Guardaste los cambios de "${datos.nombre}".`);
   };
 
   return (
@@ -210,20 +210,34 @@ const SedesOrgPage = () => {
               <div className="min-w-0">
                 <h3 className="font-semibold text-slate-900">{s.nombre}</h3>
                 {s.direccion && <p className="text-sm text-slate-500">{s.direccion}</p>}
+                {!tieneUbicacion(s) && <p className="mt-1 text-xs font-medium text-amber-800">Falta marcarla en el mapa</p>}
                 <p className="mt-1 text-xs text-slate-500">
                   {(s.compartidaCon?.length ?? 0) === 0 ? 'Sin compartir' : `Compartida con ${s.compartidaCon!.length}`}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setAbierta(abierta === s.id ? null : s.id)}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                aria-expanded={abierta === s.id}
-              >
-                {abierta === s.id ? 'Cerrar' : 'Compartir'}
-              </button>
+              <div className="flex shrink-0 gap-2">
+                {(['editar', 'compartir'] as const).map((modo) => {
+                  const activo = abierta?.id === s.id && abierta.modo === modo;
+                  return (
+                    <button
+                      key={modo}
+                      type="button"
+                      onClick={() => setAbierta(activo ? null : { id: s.id, modo })}
+                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      aria-expanded={activo}
+                    >
+                      {activo ? 'Cerrar' : modo === 'editar' ? 'Editar' : 'Compartir'}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            {abierta === s.id && (
+            {abierta?.id === s.id && abierta.modo === 'editar' && (
+              <div className="mt-3 border-t border-slate-100 pt-3">
+                <FormularioSede inicial={s} textoGuardar="Guardar cambios" onGuardar={(d) => editar(s, d)} onCancelar={() => setAbierta(null)} />
+              </div>
+            )}
+            {abierta?.id === s.id && abierta.modo === 'compartir' && (
               <EditorCompartir
                 sede={s}
                 orgId={orgId}
@@ -237,7 +251,7 @@ const SedesOrgPage = () => {
         ))}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid items-start gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <h2 className="font-semibold text-slate-900">Reclamar una sede</h2>
           <p className="mb-2 text-sm text-slate-500">Si tu club ya figura como sede, pedí ser su dueño.</p>
@@ -259,13 +273,8 @@ const SedesOrgPage = () => {
 
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <h2 className="font-semibold text-slate-900">Crear una sede</h2>
-          <div className="mt-2 space-y-2">
-            <input value={nueva.nombre} onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} placeholder="Nombre" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            <input value={nueva.direccion} onChange={(e) => setNueva({ ...nueva, direccion: e.target.value })} placeholder="Dirección" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            <input value={nueva.canchas} onChange={(e) => setNueva({ ...nueva, canchas: e.target.value })} placeholder="Canchas (separadas por coma)" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            <button type="button" onClick={crear} disabled={!nueva.nombre.trim()} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
-              Crear sede
-            </button>
+          <div className="mt-2">
+            <FormularioSede key={`${orgId}-${creadas}`} textoGuardar="Crear sede" onGuardar={crear} />
           </div>
         </div>
       </div>

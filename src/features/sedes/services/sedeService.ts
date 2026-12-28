@@ -1,5 +1,6 @@
 import { authFetch } from '../../../shared/utils/authFetch';
 import { crearSolicitudEdicion } from '../../../shared/features/solicitudes';
+import type { DatosSede } from '../../../shared/features/sedes/FormularioSede';
 import type { ISolicitudCrearPayload } from '../../../shared/features/solicitudes/types/solicitudesEdicion';
 
 /** Usos que el dueño de una sede le presta a un equipo u organización (backend: USOS_SEDE). */
@@ -57,8 +58,12 @@ export class SedeService {
     return conId(await authFetch<any>(`${this.API_ENDPOINT}/${id}`));
   }
 
-  static async crear(body: { nombre: string; direccion?: string; canchas?: string[]; organizacion?: string; equipo?: string }): Promise<Sede> {
+  static async crear(body: DatosSede & { organizacion?: string; equipo?: string }): Promise<Sede> {
     return conId(await authFetch<any>(this.API_ENDPOINT, { method: 'POST', body }));
+  }
+
+  static async actualizar(id: string, body: DatosSede): Promise<Sede> {
+    return conId(await authFetch<any>(`${this.API_ENDPOINT}/${id}`, { method: 'PUT', body }));
   }
 
   /** Reemplaza la lista de equipos/organizaciones con los que se comparte la sede. */
