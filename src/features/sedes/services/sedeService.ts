@@ -81,7 +81,3 @@ export class SedeService {
     });
   }
 }
-
-/** Listas para elegir con quién compartir (endpoints públicos). */
-export const listarEquipos = () => authFetch<Ref[]>('/equipos');
-export const listarOrganizaciones = () => authFetch<Ref[]>('/organizaciones');

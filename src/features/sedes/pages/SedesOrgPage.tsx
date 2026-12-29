@@ -2,14 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import FormularioSede, { tieneUbicacion, type DatosSede } from '../../../shared/features/sedes/FormularioSede';
+import BuscadorDestino from '../../../shared/features/sedes/BuscadorDestino';
 import {
   SedeService,
   USOS_SEDE,
   ETIQUETA_USO,
   idDe,
   nombreDe,
-  listarEquipos,
-  listarOrganizaciones,
   type Sede,
   type UsoSede,
 } from '../services/sedeService';
@@ -33,26 +32,10 @@ const aFilas = (s: Sede): Fila[] =>
 
 const EditorCompartir = ({ sede, orgId, onGuardada }: { sede: Sede; orgId: string; onGuardada: (s: Sede) => void }) => {
   const [filas, setFilas] = useState<Fila[]>(() => aFilas(sede));
-  const [opciones, setOpciones] = useState<{ tipo: 'equipo' | 'organizacion'; id: string; nombre: string }[]>([]);
-  const [q, setQ] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    void Promise.all([listarEquipos().catch(() => []), listarOrganizaciones().catch(() => [])]).then(([eqs, orgs]) =>
-      setOpciones([
-        ...eqs.map((e) => ({ tipo: 'equipo' as const, id: e._id, nombre: e.nombre })),
-        ...orgs.filter((o) => o._id !== orgId).map((o) => ({ tipo: 'organizacion' as const, id: o._id, nombre: o.nombre })),
-      ])
-    );
-  }, [orgId]);
-
-  const sugerencias = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (t.length < 2) return [];
-    const ya = new Set(filas.map((f) => `${f.tipo}:${f.id}`));
-    return opciones.filter((o) => o.nombre.toLowerCase().includes(t) && !ya.has(`${o.tipo}:${o.id}`)).slice(0, 8);
-  }, [q, opciones, filas]);
+  const excluir = useMemo(() => [...filas, { tipo: 'organizacion' as const, id: orgId }], [filas, orgId]);
 
   const alternarUso = (i: number, uso: UsoSede) =>
     setFilas((fs) => fs.map((f, j) => (j !== i ? f : { ...f, usos: f.usos.includes(uso) ? f.usos.filter((u) => u !== uso) : [...f.usos, uso] })));
@@ -100,37 +83,11 @@ const EditorCompartir = ({ sede, orgId, onGuardada }: { sede: Sede; orgId: strin
         ))}
       </ul>
 
-      <div className="relative">
-        <label className="block text-xs font-medium text-slate-600">
-          Agregar equipo u organización
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscá por nombre…"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
-        </label>
-        {sugerencias.length > 0 && (
-          <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
-            {sugerencias.map((o) => (
-              <li key={`${o.tipo}-${o.id}`}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    // Por defecto: a un equipo se le presta para jugar de local; a una organización, para jornadas.
-                    setFilas((fs) => [...fs, { ...o, usos: o.tipo === 'equipo' ? ['local'] : ['jornadas'] }]);
-                    setQ('');
-                  }}
-                  className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-slate-50"
-                >
-                  <span className="truncate">{o.nombre}</span>
-                  <span className="text-xs text-slate-500">{o.tipo === 'equipo' ? 'Equipo' : 'Organización'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <BuscadorDestino
+        excluir={excluir}
+        // Por defecto: a un equipo se le presta para jugar de local; a una organización, para jornadas.
+        onElegir={(d) => setFilas((fs) => [...fs, { ...d, usos: d.tipo === 'equipo' ? ['local'] : ['jornadas'] }])}
+      />
 
       {error && <p className="text-sm text-red-700">{error}</p>}
       <button type="button" onClick={guardar} disabled={guardando} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
