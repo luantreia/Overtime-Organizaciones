@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 import type { Partido } from '../../../types';
-import { derivarRondas, extraerTercerPuesto, etapasSecuencialesAMostrar, construirEnlaces, ETAPA_LABELS, type EtapaConocida } from './derivarRondas';
+import { derivarRondas, extraerTercerPuesto, etapasSecuencialesAMostrar, construirEnlaces, ETAPA_LABELS, POR_DEFINIR, type EtapaConocida } from './derivarRondas';
 import { useConectoresLlave } from './useConectoresLlave';
 import { accionable } from '../../../shared/utils/accionable';
 
@@ -185,8 +185,8 @@ export const VisualBracket: React.FC<VisualBracketProps> = ({ matches, onMatchCl
                       </div>
                     )}
                     <div className="divide-y divide-slate-100">
-                      <LineaEquipo nombre={m.localNombre || (m.visitanteNombre ? 'BYE' : 'TBD')} marcador={m.marcadorLocal} gano={localGana} />
-                      <LineaEquipo nombre={m.visitanteNombre || (m.localNombre ? 'BYE' : 'TBD')} marcador={m.marcadorVisitante} gano={visitaGana} />
+                      <LineaEquipo nombre={m.localNombre || (m.estado === 'finalizado' ? 'Libre' : POR_DEFINIR)} marcador={m.marcadorLocal} gano={localGana} />
+                      <LineaEquipo nombre={m.visitanteNombre || (m.estado === 'finalizado' ? 'Libre' : POR_DEFINIR)} marcador={m.marcadorVisitante} gano={visitaGana} />
                     </div>
                     <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-2.5 py-1">
                       <span className="text-2xs font-black uppercase italic text-muted">ID: {m.id.slice(-4)}</span>
@@ -227,12 +227,12 @@ export const VisualBracket: React.FC<VisualBracketProps> = ({ matches, onMatchCl
               >
                 <div className="divide-y divide-slate-100">
                   <LineaEquipo
-                    nombre={tercerPuesto.localNombre || 'TBD'}
+                    nombre={tercerPuesto.localNombre || POR_DEFINIR}
                     marcador={tercerPuesto.marcadorLocal}
                     gano={tercerPuesto.estado === 'finalizado' && (tercerPuesto.marcadorLocal ?? 0) > (tercerPuesto.marcadorVisitante ?? 0)}
                   />
                   <LineaEquipo
-                    nombre={tercerPuesto.visitanteNombre || 'TBD'}
+                    nombre={tercerPuesto.visitanteNombre || POR_DEFINIR}
                     marcador={tercerPuesto.marcadorVisitante}
                     gano={tercerPuesto.estado === 'finalizado' && (tercerPuesto.marcadorVisitante ?? 0) > (tercerPuesto.marcadorLocal ?? 0)}
                   />

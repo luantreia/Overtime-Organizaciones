@@ -18,7 +18,7 @@ import { getTemporadaById } from '../services/temporadasService';
 import { getCompetenciaById } from '../services/competenciasService';
 import { VisualBracket } from '../components/VisualBracket';
 import { sugerirEtapas, type SugerenciaEtapa } from '../components/sugerirEtapas';
-import { ETAPA_LABELS, ORDEN_SECUENCIAL } from '../components/derivarRondas';
+import { ETAPA_LABELS, ORDEN_SECUENCIAL, POR_DEFINIR } from '../components/derivarRondas';
 import { extraerYoutubeId } from '../../../shared/utils/youtube';
 import {
   InformationCircleIcon,
@@ -427,15 +427,15 @@ export default function GestionParticipantesFaseModal({
     if (!entry) return;
     patchQuickEdit(partidoId, { saving: true });
     try {
-      await actualizarPartido(partidoId, {
+      const { avisoLlave } = await actualizarPartido(partidoId, {
         marcadorLocal: entry.local,
         marcadorVisitante: entry.visitante,
         marcadorModificadoManualmente: true,
         estado: entry.finalizar ? 'finalizado' : 'en_juego',
       });
       closeQuickEdit(partidoId);
-      setNotice(entry.finalizar ? '✅ Resultado guardado' : '✅ Marcador actualizado');
-      setTimeout(() => setNotice(''), 2500);
+      setNotice(avisoLlave ? `⚠️ ${avisoLlave}` : entry.finalizar ? '✅ Resultado guardado' : '✅ Marcador actualizado');
+      setTimeout(() => setNotice(''), avisoLlave ? 8000 : 2500);
       await refrescarPartidos();
       onRefresh?.();
     } catch (error) {
@@ -828,7 +828,7 @@ export default function GestionParticipantesFaseModal({
 
       {/* Score area */}
       <div className="flex items-center justify-between gap-2">
-        <span className="flex-1 text-center text-sm font-bold text-slate-900 line-clamp-2 leading-tight">{p.localNombre || 'Local'}</span>
+        <span className="flex-1 text-center text-sm font-bold text-slate-900 line-clamp-2 leading-tight">{p.localNombre || POR_DEFINIR}</span>
 
         <div className="shrink-0 px-2">
           {isEditing && entry ? (
@@ -908,7 +908,7 @@ export default function GestionParticipantesFaseModal({
           )}
         </div>
 
-        <span className="flex-1 text-center text-sm font-bold text-slate-900 line-clamp-2 leading-tight">{p.visitanteNombre || p.rival || 'Visitante'}</span>
+        <span className="flex-1 text-center text-sm font-bold text-slate-900 line-clamp-2 leading-tight">{p.visitanteNombre || POR_DEFINIR}</span>
       </div>
 
       {/* Actions */}

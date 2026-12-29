@@ -1,4 +1,4 @@
-import type { PartidoCategoria, PartidoEtapa, PartidoModalidad } from '../../types/modelos.generado';
+import type { PartidoCategoria, PartidoEtapa, PartidoLlave, PartidoModalidad } from '../../types/modelos.generado';
 import type { PartidoEstado, CompetenciaEstado } from '../../types/modelos.generado';
 // =====================================================================================
 // TYPES CONSOLIDADOS - overtime-gestion-organizaciones
@@ -197,6 +197,13 @@ export interface Partido {
   grupo?: string | null;
   division?: string | null;
   posicionBracket?: number;
+  /** Sólo en llaves generadas por el sistema. */
+  llave?: PartidoLlave | null;
+  ronda?: number | null;
+  condicional?: boolean;
+  avanzaGanadorA?: { partido?: string; slot: 'local' | 'visitante' } | null;
+  /** Al guardar un resultado: por qué el ganador no pasó de ronda. */
+  avisoLlave?: string;
   resultado?: {
     puntosEquipo: number;
     puntosRival: number;

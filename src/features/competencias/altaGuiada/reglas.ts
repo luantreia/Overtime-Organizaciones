@@ -186,7 +186,8 @@ export const fixturePosible = (b: Borrador, datos: DatosAlta | null): { partidos
   const directos = b.equipos.filter((e) => e.directo);
   if (tipo !== 'liga' && tipo !== 'grupo' && tipo !== 'playoff') return no('Los partidos de esta fase se cargan a mano.');
   if (directos.length < 2) return no('Todavía no hay 2 equipos inscriptos: los partidos se arman cuando acepten la invitación.');
-  if (tipo === 'playoff') return { partidos: Math.floor(directos.length - 2 ** Math.ceil(Math.log2(directos.length)) / 2), motivo: null };
+  // La llave se arma entera, hasta la final: cada partido elimina a uno.
+  if (tipo === 'playoff') return { partidos: directos.length - 1, motivo: null };
   const grupos = b.zonas.length ? b.zonas : [null];
   const cantidades = grupos.map((z) => ({ z, n: directos.filter((e) => e.zona === z).length })).filter((g) => g.n > 0);
   const sola = cantidades.find((g) => g.n === 1);

@@ -50,10 +50,10 @@ describe('reglas del asistente', () => {
     expect(armarPedido(b, datos, mockOrg)).toMatchObject({ formato: 'liga_playoff', clasifican: 5, competenciaId: 'c1' });
   });
 
-  it('en eliminación cuenta sólo los cruces que se juegan', () => {
+  it('en eliminación cuenta la llave entera, hasta la final', () => {
     const base = conFormato(conLiga(borradorVacio(), datos), datos, 'eliminacion');
-    expect(fixturePosible({ ...base, equipos: base.equipos.slice(0, 4) }, datos).partidos).toBe(2);
-    expect(fixturePosible({ ...base, equipos: base.equipos.slice(0, 3) }, datos).partidos).toBe(1);
+    expect(fixturePosible({ ...base, equipos: base.equipos.slice(0, 4) }, datos).partidos).toBe(3);
+    expect(fixturePosible({ ...base, equipos: base.equipos.slice(0, 3) }, datos).partidos).toBe(2);
   });
 });
 

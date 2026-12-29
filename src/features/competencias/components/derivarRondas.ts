@@ -72,6 +72,50 @@ export interface PartidoDeLlave {
    * simplemente no traza líneas — no rompe nada, sólo se queda sin conectar los partidos. */
   equipoLocalId?: string;
   equipoVisitanteId?: string;
+  /** Sólo en las llaves generadas por el sistema: a qué partido pasa el ganador. */
+  llave?: 'ganadores' | 'perdedores' | 'gran_final' | null;
+  ronda?: number | null;
+  condicional?: boolean;
+  avanzaGanadorA?: { partido?: string; slot: 'local' | 'visitante' } | null;
+}
+
+/** Texto para un lugar de la llave que todavía no tiene equipo. */
+export const POR_DEFINIR = 'Por definir';
+
+export const esDobleEliminacion = (partidos: PartidoDeLlave[]): boolean => partidos.some((p) => p.llave === 'gran_final');
+
+/**
+ * Doble eliminación: la etapa no alcanza para separar rondas (hay una "final" de ganadores y otra
+ * grande, y toda la llave de perdedores es 'otro'), así que manda la ronda que guardó el generador.
+ */
+function rondasDeDobleEliminacion<P extends PartidoDeLlave>(partidos: P[]): RondaLlave<P>[] {
+  const ORDEN = ['ganadores', 'perdedores', 'gran_final'];
+  const rondas = new Map<string, RondaLlave<P> & { orden: number }>();
+  // Con pases directos la primera ronda de perdedores puede no tener partidos: se numeran las que hay.
+  const rondasPerdedores = [...new Set(partidos.filter((p) => p.llave === 'perdedores').map((p) => p.ronda ?? 0))].sort((a, b) => a - b);
+  for (const p of partidos) {
+    const llave = p.llave ?? 'ganadores';
+    // El desempate aparece sólo si se juega.
+    if (p.condicional && !p.equipoLocalId) continue;
+    const esGranFinal = llave === 'gran_final';
+    const clave = esGranFinal ? 'final' : `${llave}-${p.ronda ?? 0}`;
+    if (!rondas.has(clave)) {
+      const label = esGranFinal
+        ? 'Gran final'
+        : llave === 'perdedores'
+          ? `Perdedores · Ronda ${rondasPerdedores.indexOf(p.ronda ?? 0) + 1}`
+          : `Ganadores · ${(ETAPA_LABELS[p.etapa ?? ''] ?? `Ronda ${p.ronda ?? ''}`).replace(' de Final', '')}`;
+      rondas.set(clave, { etapa: clave, label, partidos: [], orden: ORDEN.indexOf(llave) * 100 + (esGranFinal ? 0 : p.ronda ?? 0) });
+    }
+    rondas.get(clave)!.partidos.push(p);
+  }
+  return [...rondas.values()]
+    .sort((a, b) => a.orden - b.orden)
+    .map(({ etapa, label, partidos: lista }) => ({
+      etapa,
+      label,
+      partidos: etapa === 'final' ? [...lista].sort((a, b) => (a.ronda ?? 0) - (b.ronda ?? 0)) : ordenarDentroDeRonda(lista),
+    }));
 }
 
 export interface RondaLlave<P extends PartidoDeLlave> {
@@ -95,6 +139,7 @@ function ordenarDentroDeRonda<P extends PartidoDeLlave>(partidos: P[]): P[] {
 }
 
 export function derivarRondas<P extends PartidoDeLlave>(partidos: P[]): RondaLlave<P>[] {
+  if (esDobleEliminacion(partidos)) return rondasDeDobleEliminacion(partidos);
   const grupos = new Map<string, P[]>();
   for (const p of partidos) {
     const etapa = (p.etapa || 'otro').toLowerCase();
@@ -154,6 +199,9 @@ export interface EnlacePartido {
 }
 
 /**
+ * Si la llave la generó el sistema, los enlaces vienen dados y se ven aunque falte jugar. En las
+ * cargadas a mano se deducen:
+ *
  * Para cada partido, de qué partido de la ronda INMEDIATA ANTERIOR salió cada uno de sus dos
  * equipos — la conexión real que hace que una llave se vea como árbol y no como columnas
  * sueltas. Se calcula rastreando el mismo equipo (por id) hacia atrás una ronda; si un equipo
@@ -165,6 +213,16 @@ export interface EnlacePartido {
  */
 export function construirEnlaces<P extends PartidoDeLlave>(rondas: RondaLlave<P>[]): Map<string, EnlacePartido> {
   const enlaces = new Map<string, EnlacePartido>();
+  const todos = rondas.flatMap((r) => r.partidos);
+  if (todos.some((p) => p.avanzaGanadorA?.partido)) {
+    for (const p of todos) {
+      const destino = p.avanzaGanadorA;
+      if (!destino?.partido) continue;
+      const lado = destino.slot === 'local' ? 'padreLocalId' : 'padreVisitanteId';
+      enlaces.set(destino.partido, { ...enlaces.get(destino.partido), [lado]: p.id });
+    }
+    return enlaces;
+  }
   for (let i = 1; i < rondas.length; i++) {
     const rondaAnterior = rondas[i - 1].partidos;
     for (const p of rondas[i].partidos) {
