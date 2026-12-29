@@ -34,7 +34,7 @@ export default function Navbar() {
           ? [
               { to: '/competencias', label: 'Competencias', Icon: TrophyIcon },
               { to: '/partidos', label: 'Partidos', Icon: CalendarDaysIcon },
-              { to: '/notificaciones', label: 'Notificaciones', Icon: BellIcon },
+              { to: '/notificaciones', label: 'Notificaciones', Icon: BellIcon, aviso: true },
             ]
           : []),
       ]}
