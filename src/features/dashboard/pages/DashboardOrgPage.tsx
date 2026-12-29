@@ -295,8 +295,8 @@ const DashboardOrgPage = () => {
         ) : competencias.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-600">
             <p className="font-semibold text-slate-900">Todavía no creaste ninguna competencia</p>
-            <p className="mt-1">Una competencia es tu liga o torneo. Adentro le agregás temporadas, equipos y fases, y desde ahí se genera el fixture.</p>
-            <Link to="/competencias" className="mt-3 inline-flex rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Crear mi primera competencia</Link>
+            <p className="mt-1">Es tu liga o torneo. Te guiamos paso a paso: cuándo, cómo se juega y qué equipos.</p>
+            <Link to="/competencias/nueva" className="mt-3 inline-flex rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Crear mi primera competencia</Link>
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">

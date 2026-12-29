@@ -6,7 +6,6 @@ import {
   crearFase,
   crearParticipacionFase,
   crearSolicitudParticipacionTemporada,
-  crearTemporada,
   eliminarFase,
   eliminarTemporada,
   generarFixture,
@@ -124,11 +123,6 @@ export default function EstructuraTab({ competenciaId, detalle }: Props) {
     addToast({ type: 'success', title: 'Participación agregada a la fase' });
   };
 
-  const crearTemporadaHandler = async (payload: { nombre: string; fechaInicio: string; fechaFin?: string }) => {
-    await crearTemporada({ competencia: competenciaId, ...payload });
-    await refrescarTemporadas();
-  };
-
   const crearFaseHandler = async (temporadaId: string, payload: NuevaFase) => {
     await crearFase({ temporada: temporadaId, ...payload });
     await refrescarFases(temporadaId);
@@ -153,7 +147,6 @@ export default function EstructuraTab({ competenciaId, detalle }: Props) {
         competenciaNombre={datos.nombre}
         organizacionId={organizacionId || undefined}
         onRefresh={recargar}
-        onSubmitCrearTemporada={crearTemporadaHandler}
         temporadas={temporadas}
         fasesPorTemporada={fasesPorTemporada}
         onSubmitCrearFase={crearFaseHandler}

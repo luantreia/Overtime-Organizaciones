@@ -1,10 +1,9 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { UsersIcon } from '@heroicons/react/20/solid';
 import type { BackendTemporada, BackendFase, BackendParticipacionTemporada, BackendParticipacionFase } from '../services';
 import { finalizarFase } from '../services';
 import { opcionesEquiposParaTemporada, type EquipoDisponibleOpcion } from '../services/participacionTemporadaService';
-import CrearTemporadaModal from '../modals/CrearTemporadaModal';
 import CrearFaseModal from '../modals/CrearFaseModal';
 import JugadoresTemporadaModal from '../modals/JugadoresTemporadaModal';
 import GestionEquiposTemporadaModal from '../modals/GestionEquiposTemporadaModal';
@@ -129,7 +128,6 @@ type Props = {
   competenciaNombre?: string;
   organizacionId?: string;
   onRefresh?: () => void | Promise<void>;
-  onSubmitCrearTemporada: (payload: { nombre: string; fechaInicio: string; fechaFin?: string }) => void | Promise<void>;
   temporadas: BackendTemporada[];
   fasesPorTemporada: Record<string, BackendFase[]>;
   onSubmitCrearFase: (
@@ -165,7 +163,7 @@ type Props = {
 export default function EstructuraSection(props: Props) {
   const {
     esAdmin, loading, competenciaId, competenciaNombre, organizacionId, onRefresh,
-    onSubmitCrearTemporada, temporadas, fasesPorTemporada, onSubmitCrearFase,
+    temporadas, fasesPorTemporada, onSubmitCrearFase,
     onEditarTemporada, onAsignarCampeon, onEliminarTemporada, onGenerarFixture,
     onEditarFase, onEliminarFase,
     participacionesTemporadaPorId, participacionesFasePorId,
@@ -287,7 +285,6 @@ export default function EstructuraSection(props: Props) {
   const [savingFaseAction, setSavingFaseAction]         = useState(false);
 
   // ── Other modals ──────────────────────────────────────────────────────────
-  const [openCrearTemporada, setOpenCrearTemporada] = useState(false);
   const [openCrearFase, setOpenCrearFase] = useState<{ open: boolean; temporadaId?: string }>({ open: false });
   const [openJugadores, setOpenJugadores] = useState<{ open: boolean; pt?: BackendParticipacionTemporada }>({ open: false });
   const [openGestionEquipos, setOpenGestionEquipos] = useState<{ open: boolean; temporadaId?: string }>({ open: false });
@@ -329,15 +326,15 @@ export default function EstructuraSection(props: Props) {
             <p className="mt-1">El fixture se genera dentro de cada fase.</p>
           </HelpBadge>
         </div>
-        <button
-          type="button"
-          disabled={!esAdmin}
-          onClick={() => setOpenCrearTemporada(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50 transition-colors"
-        >
-          <IconPlus />
-          Nueva temporada
-        </button>
+        {esAdmin ? (
+          <Link
+            to={`/competencias/nueva?liga=${competenciaId}`}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 transition-colors"
+          >
+            <IconPlus />
+            Nueva temporada
+          </Link>
+        ) : null}
       </div>
 
       {/* ── Temporada tabs ──────────────────────────────────────────────── */}
@@ -386,15 +383,15 @@ export default function EstructuraSection(props: Props) {
             </div>
             <h3 className="text-sm font-semibold text-slate-900">Sin temporadas</h3>
             <p className="mt-1 text-sm text-slate-500">Creá una temporada para empezar a organizar las fases y equipos.</p>
-            <button
-              type="button"
-              disabled={!esAdmin}
-              onClick={() => setOpenCrearTemporada(true)}
-              className="mt-6 inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50"
-            >
-              <IconPlus />
-              Crear primera temporada
-            </button>
+            {esAdmin ? (
+              <Link
+                to={`/competencias/nueva?liga=${competenciaId}`}
+                className="mt-6 inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700"
+              >
+                <IconPlus />
+                Crear primera temporada
+              </Link>
+            ) : null}
           </div>
         ) : (
           /* ── Temporada card ───────────────────────────────────────────── */
@@ -884,12 +881,6 @@ export default function EstructuraSection(props: Props) {
         onCancel={() => setConfirmReabrirFase(null)}
       />
 
-      {/* Crear temporada */}
-      <CrearTemporadaModal
-        isOpen={openCrearTemporada}
-        onClose={() => setOpenCrearTemporada(false)}
-        onSubmit={onSubmitCrearTemporada}
-      />
 
       {/* Crear fase */}
       <CrearFaseModal

@@ -5,9 +5,7 @@ import { useFiltrosURL } from '../../../shared/hooks/useFiltrosURL';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import {
   listCompetenciasByOrganizacion,
-  crearCompetencia,
   BackendCompetencia,
-  CrearCompetenciaPayload,
 } from '../services/competenciasService';
 
 const CompetenciasOrgPage = () => {
@@ -15,13 +13,6 @@ const CompetenciasOrgPage = () => {
   const permisos = organizacionSeleccionada?.permisos;
   const [competencias, setCompetencias] = useState<BackendCompetencia[]>([]);
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState<Partial<CrearCompetenciaPayload>>({
-    modalidad: 'Foam',
-    categoria: 'Mixto',
-    tipo: 'liga',
-  });
-  const [creating, setCreating] = useState(false);
-  const [showForm, setShowForm] = useState(false);
   // Búsqueda, estado y página en la URL: volver desde una competencia mantiene la lista como estaba.
   const filtros = useFiltrosURL<'q' | 'estado' | 'page'>();
   const busqueda = filtros.get('q');
@@ -49,31 +40,11 @@ const CompetenciasOrgPage = () => {
     void refresh(orgId);
   }, [organizacionSeleccionada?.id]);
 
-  const onSubmit: React.FormEventHandler<HTMLFormElement> = async (e) => {
-    e.preventDefault();
-    if (!organizacionSeleccionada?.id || !form.modalidad || !form.categoria || !form.fechaInicio) return;
-    setCreating(true);
-    try {
-      await crearCompetencia({
-        organizacion: organizacionSeleccionada.id,
-        modalidad: form.modalidad,
-        categoria: form.categoria,
-        tipo: form.tipo,
-        fechaInicio: form.fechaInicio,
-        fechaFin: form.fechaFin,
-        descripcion: form.descripcion,
-      });
-      setForm({ modalidad: 'Foam', categoria: 'Mixto', tipo: 'liga' });
-      setShowForm(false);
-      await refresh(organizacionSeleccionada.id);
-    } finally {
-      setCreating(false);
-    }
-  };
-
   if (!organizacionSeleccionada || !permisos) {
     return <SinOrganizacion />;
   }
+
+  const puedeArmar = permisos.creaCompetencias || competencias.some((c) => permisos.gestiona(c._id));
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -82,17 +53,10 @@ const CompetenciasOrgPage = () => {
           <h1 className="text-2xl font-semibold text-slate-900">Competencias</h1>
           <p className="text-sm text-slate-500">Gestioná competencias de {organizacionSeleccionada.nombre}</p>
         </div>
-        {permisos.creaCompetencias ? (
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition shadow-sm ${
-            showForm 
-              ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' 
-              : 'bg-brand-600 text-white hover:bg-brand-700'
-          }`}
-        >
-          {showForm ? '✖ Cancelar' : '➕ Nueva Competencia'}
-        </button>
+        {puedeArmar ? (
+          <Link to="/competencias/nueva" className="inline-flex min-h-[2.75rem] w-full items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 sm:w-auto">
+            Armar liga o temporada
+          </Link>
         ) : null}
       </header>
 
@@ -134,89 +98,6 @@ const CompetenciasOrgPage = () => {
         </div>
       </section>
 
-      {showForm && (
-        <section className="rounded-2xl border border-brand-200 bg-brand-50/30 p-6 shadow-card animate-in fade-in slide-in-from-top-4 duration-300">
-          <h2 className="text-lg font-semibold text-slate-900">Crear competencia</h2>
-          <form className="mt-4 grid gap-4 md:grid-cols-3" onSubmit={onSubmit}>
-            <div>
-              <label htmlFor="competenciasorgpage-modalidad" className="mb-1 block text-xs font-medium text-slate-600">Modalidad</label>
-              <select id="competenciasorgpage-modalidad"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
-                value={form.modalidad ?? ''}
-                onChange={(e) => setForm((prev) => ({ ...prev, modalidad: e.target.value as any }))}
-                required
-              >
-                <option value="Foam">Foam</option>
-                <option value="Cloth">Cloth</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="competenciasorgpage-categoria" className="mb-1 block text-xs font-medium text-slate-600">Categoría</label>
-              <select id="competenciasorgpage-categoria"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
-                value={form.categoria ?? ''}
-                onChange={(e) => setForm((prev) => ({ ...prev, categoria: e.target.value as any }))}
-                required
-              >
-                <option value="Masculino">Masculino</option>
-                <option value="Femenino">Femenino</option>
-                <option value="Mixto">Mixto</option>
-                <option value="Libre">Libre</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="competenciasorgpage-tipo" className="mb-1 block text-xs font-medium text-slate-600">Tipo</label>
-              <select id="competenciasorgpage-tipo"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
-                value={form.tipo ?? ''}
-                onChange={(e) => setForm((prev) => ({ ...prev, tipo: e.target.value as any }))}
-              >
-                <option value="liga">Liga</option>
-                <option value="torneo">Torneo</option>
-                <option value="otro">Otro</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="competenciasorgpage-fecha-inicio" className="mb-1 block text-xs font-medium text-slate-600">Fecha inicio</label>
-              <input id="competenciasorgpage-fecha-inicio"
-                type="date"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
-                value={form.fechaInicio ?? ''}
-                onChange={(e) => setForm((prev) => ({ ...prev, fechaInicio: e.target.value }))}
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="competenciasorgpage-fecha-fin" className="mb-1 block text-xs font-medium text-slate-600">Fecha fin</label>
-              <input id="competenciasorgpage-fecha-fin"
-                type="date"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
-                value={form.fechaFin ?? ''}
-                onChange={(e) => setForm((prev) => ({ ...prev, fechaFin: e.target.value }))}
-              />
-            </div>
-            <div className="md:col-span-3">
-              <label htmlFor="competenciasorgpage-descripcion" className="mb-1 block text-xs font-medium text-slate-600">Descripción</label>
-              <textarea id="competenciasorgpage-descripcion"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
-                rows={2}
-                value={form.descripcion ?? ''}
-                onChange={(e) => setForm((prev) => ({ ...prev, descripcion: e.target.value }))}
-              />
-            </div>
-            <div className="md:col-span-3 flex items-center justify-end gap-3">
-              <button
-                type="submit"
-                disabled={creating}
-                className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50"
-              >
-                {creating ? 'Creando…' : 'Crear Competencia'}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
       <section className="space-y-4">
         {loading ? (
           <p className="text-sm text-slate-500">Cargando…</p>
@@ -239,7 +120,7 @@ const CompetenciasOrgPage = () => {
                 {total === 0 ? (
                   <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-600">
                     {permisos.creaCompetencias
-                      ? 'Todavía no hay competencias. Creá la primera con el formulario de arriba: después le agregás temporadas, equipos y fases.'
+                      ? 'Todavía no hay competencias. Tocá «Armar liga o temporada» y te guiamos paso a paso.'
                       : 'No hay competencias para mostrar.'}
                   </p>
                 ) : (
