@@ -1,7 +1,8 @@
 import { authFetch } from '../../../shared/utils/authFetch';
 import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 
-export type RolPlanillero = 'planillero' | 'arbitro' | 'mesa' | 'transmision' | 'veedor';
+export type RolPlanillero =
+  | 'planillero' | 'arbitro' | 'arbitro_segundo' | 'arbitro_linea' | 'cronometrista' | 'mesa' | 'transmision' | 'veedor';
 
 export type BackendAsignacionPartido = {
   _id: string;
@@ -29,11 +30,30 @@ export type CrearAsignacionPayload = {
 
 export const ROLES_PLANILLERO: Array<{ value: RolPlanillero; label: string; ayuda: string }> = [
   { value: 'planillero', label: 'Planillero', ayuda: 'Carga jugadores, sets y resultado' },
-  { value: 'arbitro', label: 'Árbitro', ayuda: 'Carga sets y resultado' },
+  { value: 'arbitro', label: 'Árbitro principal', ayuda: 'Carga sets y resultado' },
+  { value: 'arbitro_segundo', label: 'Segundo árbitro', ayuda: 'Carga sets y resultado' },
+  { value: 'arbitro_linea', label: 'Juez de línea', ayuda: 'Ve el partido, no carga nada' },
+  { value: 'cronometrista', label: 'Cronometrista', ayuda: 'Maneja el reloj y los sets' },
   { value: 'mesa', label: 'Mesa', ayuda: 'Carga sets y estadísticas' },
   { value: 'transmision', label: 'Transmisión', ayuda: 'Maneja cámaras, gráficos y videos' },
   { value: 'veedor', label: 'Veedor', ayuda: 'Solo observa, no carga nada' },
 ];
+
+export const nombreDeRolPartido = (rol: RolPlanillero): string => ROLES_PLANILLERO.find((r) => r.value === rol)?.label ?? rol;
+
+/** Puestos del cuerpo arbitral, en el orden en que se cargan. El tope por puesto lo valida el servidor. */
+export const PUESTOS_CUERPO: { rol: RolPlanillero; lugares: number }[] = [
+  { rol: 'arbitro', lugares: 1 },
+  { rol: 'arbitro_segundo', lugares: 1 },
+  { rol: 'arbitro_linea', lugares: 4 },
+  { rol: 'cronometrista', lugares: 1 },
+  { rol: 'planillero', lugares: 1 },
+];
+
+/** Deja el cuerpo arbitral de esos partidos tal cual. `avisos`: personas con dos partidos a la misma hora. */
+export async function guardarCuerpoArbitral(partidos: string[], puestos: { rol: RolPlanillero; usuarioId: string }[]) {
+  return authFetch<{ ok: true; avisos: string[] }>('/asignaciones-partido/cuerpo', { method: 'PUT', body: { partidos, puestos } });
+}
 
 export async function listAsignacionesPorPartido(partidoId: string) {
   return authFetch<BackendAsignacionPartido[]>(`/asignaciones-partido?partido=${partidoId}`);

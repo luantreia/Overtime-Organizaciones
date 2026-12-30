@@ -10,6 +10,7 @@ import { getSolicitudesEdicion } from '../../../shared/features/solicitudes/serv
 import type { ISolicitudEdicion } from '../../../shared/features/solicitudes/types/solicitudesEdicion';
 import type { Partido } from '../../../types';
 import AtencionSection, { type HuecoDato, type PartidoPendiente } from '../sections/AtencionSection';
+import ReclamosSection from '../sections/ReclamosSection';
 import ProximosPartidosSection from '../sections/ProximosPartidosSection';
 import ProgresoTemporadasSection, { type ProgresoTemporada } from '../sections/ProgresoTemporadasSection';
 
@@ -268,6 +269,8 @@ const DashboardOrgPage = () => {
           <p className="text-sm text-slate-500">Resumen y accesos directos</p>
         </div>
       </header>
+
+      <ReclamosSection organizacionId={organizacionSeleccionada.id} />
 
       <AtencionSection
         loading={loadingResumen || loadingSolicitudes}

@@ -30,6 +30,7 @@ import {
 import ConfigurarReglamentoModal from './ConfigurarReglamentoModal';
 import GestionJugadoresFaseModal from './GestionJugadoresFaseModal';
 import GestionPlanillerosModal from './GestionPlanillerosModal';
+import CuerpoArbitralModal from './CuerpoArbitralModal';
 import { useToken } from '../../../app/providers/AuthContext';
 
 type Props = {
@@ -136,6 +137,7 @@ export default function GestionParticipantesFaseModal({
   const [alineacionModalAbierto, setAlineacionModalAbierto] = useState(false);
   const [partidoAlineacionId, setPartidoAlineacionId] = useState<string | null>(null);
   const [planillerosPartido, setPlanillerosPartido] = useState<{ id: string; fecha?: string; nombre?: string } | null>(null);
+  const [arbitrosPartido, setArbitrosPartido] = useState<Partido | null>(null);
   const [planillerosFaseAbierto, setPlanillerosFaseAbierto] = useState(false);
   const [modalidadComp, setModalidadComp] = useState<string | undefined>(undefined);
   const [categoriaComp, setCategoriaComp] = useState<string | undefined>(undefined);
@@ -965,8 +967,9 @@ export default function GestionParticipantesFaseModal({
             </button>
             <button
               className="rounded-lg bg-slate-50 p-2 text-slate-600 hover:bg-slate-100 hover:text-brand-600 transition"
-              onClick={() => setPlanillerosPartido({ id: p.id, fecha: (p as any).fecha })}
-              title="Quién puede cargar la planilla de este partido"
+              onClick={() => setArbitrosPartido(p)}
+              title="Árbitros y planillero de este partido"
+              aria-label="Árbitros y planillero de este partido"
             >
               <ClipboardDocumentListIcon className="h-4 w-4" />
             </button>
@@ -1107,7 +1110,7 @@ export default function GestionParticipantesFaseModal({
                   title="Cuerpo estable de planilleros: habilitados en todos los partidos de esta fase"
                   className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition-all"
                 >
-                  🧾 Planilleros de la fase
+                  🧾 Árbitros y planilleros de la fase
                 </button>
               </div>
             )}
@@ -2120,6 +2123,20 @@ export default function GestionParticipantesFaseModal({
         onClose={() => setParticipacionFaseJugadores(null)}
         onSaved={onRefresh}
       />
+
+      {arbitrosPartido && (
+        <CuerpoArbitralModal
+          isOpen
+          partido={arbitrosPartido}
+          partidosDeLaFase={partidos}
+          faseId={fase?._id}
+          onClose={() => setArbitrosPartido(null)}
+          onOtrosAccesos={() => {
+            setPlanillerosPartido({ id: arbitrosPartido.id, fecha: arbitrosPartido.fecha });
+            setArbitrosPartido(null);
+          }}
+        />
+      )}
 
       <GestionPlanillerosModal
         isOpen={!!planillerosPartido && !!fase?._id}

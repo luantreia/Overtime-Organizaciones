@@ -3,7 +3,7 @@ import { TrashIcon, UserPlusIcon } from '@heroicons/react/20/solid';
 import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
-import { listarAdmins, listarMiembros, nombreDeRol } from '../../../shared/features/staff/staffService';
+import { useStaffAsignable } from '../hooks/useStaffAsignable';
 import {
   listAsignacionesPorPartido,
   listAsignacionesPorFase,
@@ -29,7 +29,6 @@ type Props = {
   subtitulo?: string;
 };
 
-type Opcion = { id: string; texto: string; roles: string[] };
 /** Opción del selector para sumar por email a alguien que no está en el staff (sólo admin). */
 const POR_EMAIL = 'email';
 
@@ -95,10 +94,9 @@ export default function GestionPlanillerosModal({
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [email, setEmail] = useState('');
-  const [staff, setStaff] = useState<Opcion[]>([]);
   const [persona, setPersona] = useState('');
   const { organizacionSeleccionada } = useOrganizacion();
-  const organizacionId = organizacionSeleccionada?.id;
+  const { staff } = useStaffAsignable(isOpen ? organizacionSeleccionada?.id : undefined);
   const esAdmin = !!organizacionSeleccionada?.permisos.esAdmin;
   const [rol, setRol] = useState<RolPlanillero>('planillero');
   const { addToast } = useToast();
@@ -131,30 +129,6 @@ export default function GestionPlanillerosModal({
   useEffect(() => {
     void cargar();
   }, [cargar]);
-
-  useEffect(() => {
-    if (!isOpen || !organizacionId) return;
-    let vigente = true;
-    void Promise.all([
-      listarMiembros('organizacion', organizacionId).catch(() => []),
-      listarAdmins('organizacion', organizacionId).catch(() => []),
-    ]).then(([miembros, admins]) => {
-      if (!vigente) return;
-      const opciones = new Map<string, Opcion>();
-      admins.forEach((a) => opciones.set(a.id, { id: a.id, texto: `${a.nombre || a.email || a.id} · Admin`, roles: [] }));
-      miembros.forEach((m) =>
-        opciones.set(m.id, {
-          id: m.id,
-          texto: `${m.nombre || m.email || m.id} · ${m.roles.map((r) => nombreDeRol('organizacion', r)).join(', ')}`,
-          roles: m.roles,
-        }),
-      );
-      setStaff([...opciones.values()].sort((a, b) => a.texto.localeCompare(b.texto)));
-    });
-    return () => {
-      vigente = false;
-    };
-  }, [isOpen, organizacionId]);
 
   const elegirPersona = (id: string) => {
     setPersona(id);
@@ -282,7 +256,7 @@ export default function GestionPlanillerosModal({
             <select aria-label="Persona" value={persona} onChange={(e) => elegirPersona(e.target.value)} className={inputClass}>
               <option value="">{staff.length ? 'Elegí a alguien del staff…' : 'Todavía no hay staff cargado'}</option>
               {staff.map((s) => (
-                <option key={s.id} value={s.id}>{s.texto}</option>
+                <option key={s.id} value={s.id}>{s.nombre} · {s.detalle}</option>
               ))}
               {esAdmin && <option value={POR_EMAIL}>Otra persona, por email…</option>}
             </select>
