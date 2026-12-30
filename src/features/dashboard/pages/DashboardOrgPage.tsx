@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { cuandoSeJuega, porMomento } from '../../partidos/utils/cuandoSeJuega';
+import AvisoNueva from '../../organizacion/components/AvisoNueva';
 import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { Link } from 'react-router-dom';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
@@ -271,6 +272,8 @@ const DashboardOrgPage = () => {
           <p className="text-sm text-slate-500">Resumen y accesos directos</p>
         </div>
       </header>
+
+      {permisos.esAdmin ? <AvisoNueva organizacion={organizacionSeleccionada} enlace /> : null}
 
       <ReclamosSection organizacionId={organizacionSeleccionada.id} />
 

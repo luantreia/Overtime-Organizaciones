@@ -9,6 +9,7 @@ import OlvidePasswordPage from './features/auth/pages/OlvidePasswordPage';
 import ResetPasswordPage from './features/auth/pages/ResetPasswordPage';
 import ProtectedRoute from './app/routes/ProtectedRoute';
 import OrganizacionPage from './features/organizacion/pages/OrganizacionPage';
+import CrearOrganizacionPage from './features/organizacion/pages/CrearOrganizacionPage';
 import Navbar from './app/layout/Navbar';
 import DashboardOrgPage from './features/dashboard/pages/DashboardOrgPage';
 import PartidosPage from './features/partidos/pages/PartidosPage';
@@ -52,6 +53,7 @@ const App = () => {
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<DashboardOrgPage />} />
             <Route path="/organizacion" element={<OrganizacionPage />} />
+            <Route path="/organizacion/nueva" element={<CrearOrganizacionPage />} />
             <Route path="/competencias" element={<CompetenciasOrgPage />} />
             <Route path="/competencias/nueva" element={<AltaLigaPage />} />
             <Route path="/competencias/edicion" element={<AltaEdicionPage />} />

@@ -46,6 +46,10 @@ export interface Equipo {
 }
 
 export interface Organizacion {
+  /** Todavía no la avaló ninguna organización reconocida. */
+  nueva?: boolean;
+  /** Salió de los listados públicos por reportes. */
+  oculta?: boolean;
   id: string;
   nombre: string;
   logoUrl?: string;

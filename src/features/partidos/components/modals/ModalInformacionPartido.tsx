@@ -185,6 +185,16 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar, anfit
     }
   };
 
+  // Las fechas de fase y competencia se guardan a medianoche UTC: en hora local se correrían un día.
+  const { fase, competencia } = (partido ?? {}) as any;
+  const origenRango = fase?.fechaInicio ? fase : competencia;
+  const dia = (valor: string) => new Date(valor).toLocaleDateString('es-AR', { timeZone: 'UTC' });
+  const rangoSugerido = origenRango?.fechaInicio
+    ? `${fase?.nombre || 'Competencia'} ${origenRango.fechaFin
+      ? `entre ${dia(origenRango.fechaInicio)} y ${dia(origenRango.fechaFin)}`
+      : `desde ${dia(origenRango.fechaInicio)}`}`
+    : null;
+
   return (
     <ModalBase
       isOpen={isOpen}
@@ -193,6 +203,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar, anfit
       subtitle="Información básica y edición rápida"
       size="lg"
       bodyClassName="p-0"
+      headerClassName="pl-6 pt-4"
     >
       <div className="space-y-4 px-6 pb-6">
         {loading ? (
@@ -330,11 +341,9 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar, anfit
                         />
                         Fecha a confirmar (en Public se muestra así, no como próximo)
                       </label>
-                      {((partido as any)?.fase?.fechaInicio || (partido as any)?.competencia?.fechaInicio) && (
+                      {rangoSugerido && (
                         <p className="mt-1 text-2xs text-brand-500 font-medium px-1 italic">
-                          💡 Sugerencia: {(partido as any)?.fase?.nombre || 'Competencia'} entre 
-                          {new Date((partido as any)?.fase?.fechaInicio || (partido as any)?.competencia?.fechaInicio).toLocaleDateString()} y 
-                          {new Date((partido as any)?.fase?.fechaFin || (partido as any)?.competencia?.fechaFin).toLocaleDateString()}
+                          💡 Sugerencia: {rangoSugerido}
                         </p>
                       )}
                     </div>

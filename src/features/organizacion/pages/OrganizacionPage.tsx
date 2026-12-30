@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import AvisoNueva from '../components/AvisoNueva';
 import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import { updateOrganizacion } from '../services/organizacionService';
@@ -78,7 +80,7 @@ const OrganizacionPage = () => {
       setEditMode(false);
       addToast({ type: 'success', title: 'Éxito', message: 'Organización actualizada correctamente' });
     } catch (error) {
-      addToast({ type: 'error', title: 'Error', message: 'No se pudo actualizar la organización' });
+      addToast({ type: 'error', title: 'Error', message: (error as Error)?.message || 'No se pudo actualizar la organización' });
     } finally {
       setSaving(false);
     }
@@ -103,6 +105,8 @@ const OrganizacionPage = () => {
           <p className="text-sm text-slate-500">Panel de organización</p>
         </div>
       </header>
+
+      {esAdmin ? <AvisoNueva organizacion={organizacionSeleccionada} /> : null}
 
       <section>
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
@@ -325,6 +329,11 @@ const OrganizacionPage = () => {
           competencias={competencias}
         />
       ) : null}
+
+      <p className="text-sm text-slate-600">
+        ¿Manejás otra?{' '}
+        <Link to="/organizacion/nueva" className="inline-flex min-h-[44px] items-center font-semibold text-brand-700 underline">Crear otra organización</Link>
+      </p>
     </div>
   );
 };

@@ -33,7 +33,7 @@ export default function EdicionesRecibidas({ organizacionId }: { organizacionId:
   if (!pedidos.length && !ediciones.length) return null;
   return (
     <section aria-labelledby="titulo-recibidas" className="rounded-2xl border border-brand-200 bg-white">
-      <h2 id="titulo-recibidas" className="rounded-t-2xl bg-brand-50 px-4 py-3 text-base font-semibold text-brand-800">Son anfitriones</h2>
+      <h2 id="titulo-recibidas" className="rounded-t-2xl bg-brand-50 px-4 py-3 text-base font-semibold text-brand-800">{ediciones.length ? 'Son anfitriones' : 'Les proponen ser anfitriones'}</h2>
       <ul className="divide-y divide-slate-100 px-4">
         {pedidos.map((e) => (
           <li key={e._id} className="space-y-2 py-3 text-sm text-slate-800">

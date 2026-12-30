@@ -168,7 +168,7 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
 
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-sm font-medium text-slate-700">
+            {anfitriona ? null : <label className="block text-sm font-medium text-slate-700">
               Nombre de fecha
               <input
                 type="text"
@@ -177,7 +177,7 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
                 placeholder="Fecha 1"
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
               />
-            </label>
+            </label>}
             <SelectorSede value={lugar} onChange={setLugar} organizacionId={organizacionSeleccionada?.id} textoVacio="No cambiar" />
           </div>
           <div className="grid gap-3 sm:grid-cols-3">

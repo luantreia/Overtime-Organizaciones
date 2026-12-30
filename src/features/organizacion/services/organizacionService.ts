@@ -12,6 +12,8 @@ type BackendOrganizacion = {
   redesSociales?: RedesSociales;
   activa?: boolean;
   esAdmin?: boolean;
+  nueva?: boolean;
+  oculta?: boolean;
 };
 
 const mapOrganizacion = (o: BackendOrganizacion, permisos: PermisosBackend | null = null): Organizacion => ({
@@ -22,6 +24,8 @@ const mapOrganizacion = (o: BackendOrganizacion, permisos: PermisosBackend | nul
   sitioWeb: o.sitioWeb,
   videoFondoUrl: o.videoFondoUrl,
   redesSociales: o.redesSociales,
+  nueva: o.nueva,
+  oculta: o.oculta,
   permisos: resolverPermisos(permisos),
 });
 
@@ -34,6 +38,14 @@ export async function getOrganizacionesDelUsuario(): Promise<Organizacion[]> {
     ),
   );
 }
+
+/** Queda lista en el momento: no espera aprobación. */
+export const crearOrganizacion = (datos: { nombre: string; descripcion?: string }) =>
+  authFetch<{ _id: string }>('/organizaciones', { method: 'POST', body: datos });
+
+export const nombresDeOrganizaciones = () => authFetch<{ _id: string; nombre: string }[]>('/organizaciones');
+
+export const reenviarVerificacion = () => authFetch<{ message: string }>('/auth/verificar-email/reenviar', { method: 'POST' });
 
 export async function updateOrganizacion(id: string, payload: Partial<Organizacion>): Promise<Organizacion> {
   const backendPayload = {

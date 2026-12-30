@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { invitacionRecordada } from '../../features/staff/staffService';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
-import { PUBLIC_URL } from '../../utils/publicUrl';
 
 const caja = 'rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-12 text-center';
 
@@ -51,23 +50,22 @@ const SinOrganizacion = () => {
       <div className={caja}>
         <h1 className="text-xl font-semibold text-slate-900">Todavía no tenés una organización</h1>
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
-          Para armar torneos necesitás una organización aprobada. Se pide desde tu perfil en Overtime, con este mismo usuario.
-          Si ya la pediste, está pendiente de aprobación: cuando la aprobemos va a aparecer acá.
+          Creala y empezá a armar tus ligas en el momento.
           Si trabajás en una que ya existe, pedile a quien la administra un link de invitación.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
-          <a
-            href={`${PUBLIC_URL}/perfil`}
-            className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+          <Link
+            to="/organizacion/nueva"
+            className="inline-flex min-h-[44px] items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
           >
-            Pedir mi organización
-          </a>
+            Crear mi organización
+          </Link>
           <button
             type="button"
             onClick={() => void recargarOrganizaciones()}
-            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="min-h-[44px] rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            Ya me la aprobaron, revisar
+            Ya me sumaron, revisar
           </button>
         </div>
       </div>
