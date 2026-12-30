@@ -4,6 +4,7 @@ import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import { updateOrganizacion } from '../services/organizacionService';
 import { listCompetenciasByOrganizacion } from '../../competencias/services/competenciasService';
 import GestionStaff from '../../../shared/features/staff/GestionStaff';
+import GestionAfiliaciones from '../../../shared/features/afiliaciones/GestionAfiliaciones';
 import type { Competencia } from '../../../shared/features/staff/staffService';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { extraerYoutubeId } from '../../../shared/utils/youtube';
@@ -311,6 +312,10 @@ const OrganizacionPage = () => {
           )}
         </div>
       </section>
+
+      {esAdmin ? (
+        <GestionAfiliaciones tipo="organizacion" entidadId={organizacionSeleccionada.id} entidadNombre={organizacionSeleccionada.nombre} />
+      ) : null}
 
       {esAdmin ? (
         <GestionStaff

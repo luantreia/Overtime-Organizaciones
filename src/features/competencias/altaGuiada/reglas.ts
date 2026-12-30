@@ -136,7 +136,8 @@ export const conLiga = (b: Borrador, datos: DatosAlta): Borrador => {
 
 export const alternarEquipo = (b: Borrador, datos: DatosAlta | null, equipo: EquipoOpcion): Borrador => {
   if (b.equipos.some((e) => e.id === equipo._id)) return { ...b, equipos: b.equipos.filter((e) => e.id !== equipo._id) };
-  const directo = !!datos?.equipos.some((e) => e._id === equipo._id);
+  // En una liga que ya existe lo dice el backend; en una nueva entran directo los afiliados.
+  const directo = datos ? datos.equipos.some((e) => e._id === equipo._id) : !!equipo.afiliado;
   const previa = b.formato === 'repetir' ? datos?.anterior?.equipos.find((e) => e.equipo === equipo._id)?.zona ?? null : null;
   // Un equipo nuevo entra por la última división; en grupos, por el que tiene lugar.
   const zona = previa ?? (tipoInicial(b, datos) === 'liga' ? b.zonas[b.zonas.length - 1] ?? null : null);

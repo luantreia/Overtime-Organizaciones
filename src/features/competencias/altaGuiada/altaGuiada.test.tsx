@@ -65,6 +65,7 @@ describe('asistente', () => {
     mock.mockImplementation((url: string, op?: { body: unknown }) => {
       if (url === '/competencias') return Promise.resolve([{ _id: 'c1', nombre: 'Liga Foam Mixto', organizacion: 'o1' }]);
       if (url.startsWith('/equipos')) return Promise.resolve({ items: [...datos.equipos, equipo(9)] });
+      if (url === '/afiliaciones?organizacion=o1') return Promise.resolve({ equipos: [{ _id: 'e2', via: null }, { _id: 'e3', via: 'Club' }] });
       if (url === '/competencias/c1/alta-guiada') return Promise.resolve(datos);
       return alCrear(op?.body);
     });
@@ -128,5 +129,8 @@ describe('asistente', () => {
     fireEvent.click(screen.getByRole('button', { name: /Liga y playoffs/ }));
     seguir();
     await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(5));
+    // En una liga nueva entra directo el afiliado; el que llega a través de otra organización, no.
+    expect(screen.getByRole('checkbox', { name: /Equipo 2 Afiliado · Entra directo/ })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Equipo 3 Le llega una invitación/ })).toBeInTheDocument();
   });
 });

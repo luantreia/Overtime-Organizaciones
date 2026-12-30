@@ -22,7 +22,11 @@ export default function PasoQuienes({ b, datos, todos, errorEquipos, onReintenta
 
   const tipo = tipoInicial(b, datos);
   const cantidades = opcionesZonas(b, datos);
-  const conocidos = useMemo(() => new Set((datos?.equipos ?? []).map((e) => e._id)), [datos]);
+  // Entran directo: ya la jugaron o están afiliados a la organización.
+  const conocidos = useMemo(
+    () => new Set((datos ? datos.equipos : (todos ?? []).filter((e) => e.afiliado)).map((e) => e._id)),
+    [datos, todos],
+  );
   const jugaronAnterior = useMemo(() => new Set((datos?.anterior?.equipos ?? []).map((e) => e.equipo)), [datos]);
   const cambios = useMemo(() => new Map((datos?.anterior?.equipos ?? []).map((e) => [e.equipo, e.cambio])), [datos]);
   const elegidos = new Map(b.equipos.map((e) => [e.id, e]));
@@ -41,7 +45,8 @@ export default function PasoQuienes({ b, datos, todos, errorEquipos, onReintenta
   const detalle = (e: EquipoOpcion) => {
     const cambio = b.formato === 'repetir' ? cambios.get(e._id) : null;
     if (cambio) return `${cambio === 'asciende' ? '↑ Ascendió' : '↓ Descendió'} · Entra directo`;
-    return conocidos.has(e._id) ? 'Ya la jugó · Entra directo' : 'Le llega una invitación';
+    if (!conocidos.has(e._id)) return 'Le llega una invitación';
+    return `${e.afiliado ? 'Afiliado' : 'Ya la jugó'} · Entra directo`;
   };
 
   return (

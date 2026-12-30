@@ -73,8 +73,8 @@ function Asistente({ organizacion }: { organizacion: NonNullable<ReturnType<type
   }, [organizacion.id]);
   const cargarEquipos = useCallback(() => {
     setErrorEquipos(false);
-    listEquiposParaAlta().then(setEquipos).catch(() => setErrorEquipos(true));
-  }, []);
+    listEquiposParaAlta(organizacion.id).then(setEquipos).catch(() => setErrorEquipos(true));
+  }, [organizacion.id]);
   useEffect(() => { cargarLigas(); cargarEquipos(); }, [cargarLigas, cargarEquipos]);
 
   /** Trae la liga. Con `continuar`, conserva lo que ya estaba cargado (recarga de la página). */
