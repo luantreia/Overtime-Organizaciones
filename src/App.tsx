@@ -17,6 +17,7 @@ import NotificacionesOrgPage from './features/notificaciones/pages/Notificacione
 import CompetenciasOrgPage from './features/competencias/pages/CompetenciasOrgPage';
 import CompetenciaDetallePage from './features/competencias/pages/CompetenciaDetallePage';
 import AltaLigaPage from './features/competencias/pages/AltaLigaPage';
+import AltaEdicionPage from './features/competencias/pages/AltaEdicionPage';
 import ActividadesOrgPage from './features/actividades/pages/ActividadesOrgPage';
 import SedesOrgPage from './features/sedes/pages/SedesOrgPage';
 
@@ -52,6 +53,7 @@ const App = () => {
             <Route path="/organizacion" element={<OrganizacionPage />} />
             <Route path="/competencias" element={<CompetenciasOrgPage />} />
             <Route path="/competencias/nueva" element={<AltaLigaPage />} />
+            <Route path="/competencias/edicion" element={<AltaEdicionPage />} />
             <Route path="/competencias/:id" element={<CompetenciaDetallePage />} />
             <Route path="/partidos" element={<PartidosPage />} />
             <Route path="/actividades" element={<ActividadesOrgPage />} />

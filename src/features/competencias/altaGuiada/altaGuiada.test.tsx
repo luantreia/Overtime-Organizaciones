@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import AltaLigaPage from '../pages/AltaLigaPage';
@@ -112,25 +112,5 @@ describe('asistente', () => {
     unmount();
     abrir('/nueva?paso=revisar');
     expect(await screen.findByText(/desde el 7 de marzo de 2027/)).toBeInTheDocument();
-  });
-
-  it('arma una liga nueva y dice qué falta en cada paso', async () => {
-    abrir();
-    fireEvent.click(await screen.findByRole('button', { name: /Una liga o torneo nuevo/ }));
-    expect(screen.getByRole('button', { name: 'Seguir' })).toBeDisabled();
-    expect(screen.getByText('Elegí Foam o Cloth.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Foam' }));
-    fireEvent.click(within(screen.getByRole('group', { name: '¿Quiénes juegan?' })).getByRole('button', { name: 'Mixto' }));
-    expect(screen.getByLabelText('Nombre')).toHaveValue('Liga Foam Mixto Asociación');
-    seguir();
-    fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2027-03-07' } });
-    seguir();
-    expect(screen.getByText('Elegí cómo se juega.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Liga y playoffs/ }));
-    seguir();
-    await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(5));
-    // En una liga nueva entra directo el afiliado; el que llega a través de otra organización, no.
-    expect(screen.getByRole('checkbox', { name: /Equipo 2 Afiliado · Entra directo/ })).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /Equipo 3 Le llega una invitación/ })).toBeInTheDocument();
   });
 });

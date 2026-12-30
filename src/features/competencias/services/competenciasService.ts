@@ -4,6 +4,8 @@ export type BackendCompetencia = {
   _id: string;
   nombre?: string;
   organizacion?: { _id: string; nombre?: string } | string;
+  /** De qué competencia es categoría. null = va sola. */
+  certamen?: { _id: string; nombre: string } | null;
   modalidad?: string;
   categoria?: string;
   tipo?: 'liga' | 'torneo' | 'otro' | string;
@@ -36,6 +38,10 @@ export async function listCompetenciasByOrganizacion(organizacionId: string): Pr
     return org._id === organizacionId;
   });
 }
+
+/** Dice de qué competencia es esta categoría: una que ya existe, una nueva o ninguna. */
+export const asignarCertamen = (competenciaId: string, destino: { certamen: string | null } | { nombre: string }) =>
+  authFetch<{ certamen: string | null }>(`/certamenes/de/${competenciaId}`, { method: 'PUT', body: destino });
 
 export type CrearCompetenciaPayload = {
   organizacion: string;

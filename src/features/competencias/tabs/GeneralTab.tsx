@@ -9,6 +9,7 @@ import {
 } from '../services';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import GeneralSection from '../sections/GeneralSection';
+import SelectorCertamen from '../components/SelectorCertamen';
 import ConfirmEliminarCompetenciaModal from '../modals/ConfirmEliminarCompetenciaModal';
 import type { CompetenciaDetalle, DatosCompetencia } from '../hooks/useCompetenciaDetalle';
 
@@ -110,6 +111,12 @@ export default function GeneralTab({ competenciaId, detalle }: Props) {
         onQuitarAdmin={quitarAdmin}
         onEliminarCompetenciaRequested={() => setConfirmEliminar(true)}
       />
+
+      {detalle.puedeAgrupar && detalle.organizacionId ? (
+        <div className="mt-6">
+          <SelectorCertamen competenciaId={competenciaId} organizacionId={detalle.organizacionId} actual={detalle.certamen} onGuardado={recargar} />
+        </div>
+      ) : null}
 
       {confirmEliminar ? (
         <ConfirmEliminarCompetenciaModal

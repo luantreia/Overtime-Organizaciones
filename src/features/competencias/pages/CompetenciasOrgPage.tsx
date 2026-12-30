@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { Link } from 'react-router-dom';
+import { agrupar } from '../agrupar';
 import { useFiltrosURL } from '../../../shared/hooks/useFiltrosURL';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import {
@@ -106,15 +107,16 @@ const CompetenciasOrgPage = () => {
             const term = busqueda.trim().toLowerCase();
             const filtradas = competencias.filter((c) => {
               if (!permisos.ve(c._id)) return false;
-              const matchTexto = term ? ((c.nombre ?? '').toLowerCase().includes(term) || (c.descripcion ?? '').toLowerCase().includes(term)) : true;
+              const matchTexto = term ? ((c.nombre ?? '').toLowerCase().includes(term) || (c.certamen?.nombre ?? '').toLowerCase().includes(term) || (c.descripcion ?? '').toLowerCase().includes(term)) : true;
               const matchEstado = estado ? (c.estado === estado) : true;
               return matchTexto && matchEstado;
             });
-            const total = filtradas.length;
+            const grupos = agrupar(filtradas);
+            const total = grupos.length;
             const totalPages = Math.max(1, Math.ceil(total / pageSize));
             const currentPage = Math.min(page, totalPages);
             const start = (currentPage - 1) * pageSize;
-            const pageItems = filtradas.slice(start, start + pageSize);
+            const pageItems = grupos.slice(start, start + pageSize);
             return (
               <>
                 {total === 0 ? (
@@ -125,13 +127,33 @@ const CompetenciasOrgPage = () => {
                   </p>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2">
-                    {pageItems.map((c) => (
-                      <Link key={c._id} to={`/competencias/${c._id}`} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card hover:bg-slate-50">
-                        <h3 className="text-lg font-semibold text-slate-900">{c.nombre ?? 'Competencia'}</h3>
+                    {pageItems.map(({ id, nombre, esGrupo, categorias: [c, ...resto] }) => (esGrupo ? (
+                      <article key={id} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+                        <div className="flex flex-wrap items-center justify-between gap-x-3">
+                          <h2 className="text-lg font-semibold text-slate-900">{nombre}</h2>
+                          {puedeArmar ? (
+                            <Link to={`/competencias/edicion?certamen=${id}`} aria-label={`Armar otra edición de ${nombre}`} className="inline-flex min-h-[2.75rem] items-center text-sm font-semibold text-brand-700 hover:underline">
+                              Armar otra edición
+                            </Link>
+                          ) : null}
+                        </div>
+                        <ul className="mt-2 grid grid-cols-2 gap-2">
+                          {[c, ...resto].map((k) => (
+                            <li key={k._id}>
+                              <Link to={`/competencias/${k._id}`} className="flex min-h-[2.75rem] items-center rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-900 hover:bg-slate-50">
+                                {k.modalidad} {k.categoria}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </article>
+                    ) : (
+                      <Link key={id} to={`/competencias/${c._id}`} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card hover:bg-slate-50">
+                        <h2 className="text-lg font-semibold text-slate-900">{nombre}</h2>
                         <p className="mt-1 text-sm text-slate-600">{c.modalidad ?? '—'} · {c.categoria ?? '—'}</p>
-                        <p className="text-xs text-slate-500">Estado: {c.estado ?? '—'}</p>
+                        <p className="text-xs text-slate-600">Estado: {c.estado ?? '—'}</p>
                       </Link>
-                    ))}
+                    )))}
                   </div>
                 )}
                 {total > pageSize ? (

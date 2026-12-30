@@ -5,12 +5,12 @@
 import type { DatosAlta, EquipoOpcion, TipoFase } from '../services/altaGuiadaService';
 
 export type FormatoLiga = 'liga' | 'liga_playoff' | 'grupos_playoff' | 'eliminacion';
-export type Paso = 'que' | 'liga' | 'cuando' | 'como' | 'quienes' | 'revisar';
+export type Paso = 'que' | 'cuando' | 'como' | 'quienes' | 'revisar';
 
 export type EquipoElegido = { id: string; nombre: string; escudo?: string; zona: string | null; directo: boolean };
 
 export type Borrador = {
-  /** undefined: todavía no eligió. null: liga nueva. */
+  /** undefined: todavía no eligió. null: categoría nueva (ver edicion.ts). */
   ligaId?: string | null;
   nueva: { modalidad: 'Foam' | 'Cloth' | null; categoria: 'Masculino' | 'Femenino' | 'Mixto' | 'Libre' | null; tipo: 'liga' | 'torneo'; nombre: string | null };
   temporada: { nombre: string; fechaInicio: string; fechaFin: string };
@@ -49,8 +49,7 @@ export const borradorVacio = (hoy = new Date()): Borrador => ({
   fixture: null,
 });
 
-export const pasosDe = (b: Borrador): Paso[] =>
-  b.ligaId === null ? ['que', 'liga', 'cuando', 'como', 'quienes', 'revisar'] : ['que', 'cuando', 'como', 'quienes', 'revisar'];
+export const PASOS: Paso[] = ['que', 'cuando', 'como', 'quienes', 'revisar'];
 
 export const nombreSugerido = (b: Borrador, organizacion: string) => {
   const { tipo, modalidad, categoria } = b.nueva;
@@ -150,10 +149,6 @@ export const queFalta = (paso: Paso, b: Borrador, datos: DatosAlta | null, organ
   switch (paso) {
     case 'que':
       return b.ligaId === undefined ? 'Elegí una opción para seguir.' : null;
-    case 'liga':
-      if (!b.nueva.modalidad) return 'Elegí Foam o Cloth.';
-      if (!b.nueva.categoria) return 'Elegí la categoría.';
-      return nombreLiga(b, organizacion) ? null : 'Ponele un nombre.';
     case 'cuando': {
       const { nombre, fechaInicio, fechaFin } = b.temporada;
       const limpio = nombre.trim();
@@ -171,7 +166,7 @@ export const queFalta = (paso: Paso, b: Borrador, datos: DatosAlta | null, organ
 
 /** Hasta qué paso se puede ir: un link o el "atrás" del navegador no saltean uno incompleto. */
 export const pasoPermitido = (pedido: string | null, b: Borrador, datos: DatosAlta | null, organizacion: string): Paso => {
-  const pasos = pasosDe(b);
+  const pasos = PASOS;
   const trabado = pasos.findIndex((p) => queFalta(p, b, datos, organizacion) !== null);
   const tope = trabado === -1 ? pasos.length - 1 : trabado;
   const i = pasos.indexOf(pedido as Paso);

@@ -55,6 +55,7 @@ export function useCompetenciaDetalle(competenciaId: string | undefined) {
   const { user } = useAuth();
   const [datos, setDatos] = useState<DatosCompetencia>(DATOS_VACIOS);
   const [organizacionId, setOrganizacionId] = useState('');
+  const [certamen, setCertamen] = useState<{ _id: string; nombre: string } | null>(null);
   const [esAdminBackend, setEsAdminBackend] = useState<boolean | null>(null);
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [temporadas, setTemporadas] = useState<BackendTemporada[]>([]);
@@ -80,6 +81,7 @@ export function useCompetenciaDetalle(competenciaId: string | undefined) {
         rankedEnabled: Boolean(detalle.rankedEnabled),
         duracionTiempoMinutos: detalle.duracionTiempoMinutos ? String(detalle.duracionTiempoMinutos) : '',
       });
+      setCertamen((detalle as any).certamen ?? null);
       setEsAdminBackend(Boolean(detalle.esAdmin));
       setAdmins((detalle.administradores as AdminUser[]) || []);
       const org = (detalle as any).organizacion;
@@ -129,6 +131,9 @@ export function useCompetenciaDetalle(competenciaId: string | undefined) {
   return {
     datos,
     organizacionId,
+    certamen,
+    /** Lo mismo que hace falta para crear competencias en la organización. */
+    puedeAgrupar: permisos ? permisos.creaCompetencias : user?.rol === 'admin',
     esAdmin,
     esAdminOrganizacion,
     puedeVideos: esAdmin || !!permisos?.videos,

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { BackendCompetencia } from '../services/competenciasService';
+import { agrupar } from '../agrupar';
 import type { DatosAlta } from '../services/altaGuiadaService';
 import { Fichas, Opcion, campo } from './piezas';
 import {
@@ -12,10 +13,13 @@ type Props = { b: Borrador; datos: DatosAlta | null; organizacion: string; onCha
 export const tituloLiga = (c: { nombre?: string; modalidad?: string; categoria?: string }) =>
   c.nombre || [c.modalidad, c.categoria].filter(Boolean).join(' ') || 'Liga sin nombre';
 
-export function PasoQue({ b, ligas, puedeCrear, cargando, error, onElegir, onReintentar }: {
+export function PasoQue({ b, ligas, puedeCrear, cargando, error, onElegir, onEdicion, onReintentar }: {
   b: Borrador; ligas: BackendCompetencia[]; puedeCrear: boolean; cargando: boolean; error: boolean;
-  onElegir: (ligaId: string | null) => void; onReintentar: () => void;
+  onElegir: (ligaId: string) => void; onReintentar: () => void;
+  /** Una competencia con varias categorías, o una nueva (null). */
+  onEdicion: (certamenId: string | null) => void;
 }) {
+  const opciones = agrupar(ligas);
   return (
     <div className="space-y-4">
       {cargando ? <p className="text-sm text-slate-600">Buscando tus ligas…</p> : null}
@@ -25,21 +29,21 @@ export function PasoQue({ b, ligas, puedeCrear, cargando, error, onElegir, onRei
           <button type="button" onClick={onReintentar} className="min-h-[2.75rem] font-semibold text-brand-700 underline">Reintentar</button>
         </p>
       ) : null}
-      {ligas.length ? (
+      {opciones.length ? (
         <section aria-labelledby="alta-otra">
-          <h2 id="alta-otra" className="mb-2 text-sm font-semibold text-slate-900">Otra temporada de una liga que ya tenés</h2>
+          <h2 id="alta-otra" className="mb-2 text-sm font-semibold text-slate-900">Otra vez una que ya tenés</h2>
           <div className="grid gap-2 md:grid-cols-2">
-            {ligas.map((c) => (
-              <Opcion key={c._id} titulo={tituloLiga(c)} elegida={b.ligaId === c._id} onClick={() => onElegir(c._id)} />
-            ))}
+            {opciones.map((o) => (o.esGrupo
+              ? <Opcion key={o.id} titulo={o.nombre} elegida={false} onClick={() => onEdicion(o.id)}>{o.categorias.length} categorías, todas juntas</Opcion>
+              : <Opcion key={o.id} titulo={tituloLiga(o.categorias[0])} elegida={b.ligaId === o.id} onClick={() => onElegir(o.id)} />))}
           </div>
         </section>
       ) : null}
       {puedeCrear ? (
         <section aria-labelledby="alta-nueva">
           <h2 id="alta-nueva" className="mb-2 text-sm font-semibold text-slate-900">Algo que nunca se jugó</h2>
-          <Opcion titulo="Una liga o torneo nuevo" elegida={b.ligaId === null} onClick={() => onElegir(null)}>
-            Arranca de cero: nombre, formato y equipos.
+          <Opcion titulo="Una liga o torneo nuevo" elegida={false} onClick={() => onEdicion(null)}>
+            Arranca de cero, con una o varias categorías.
           </Opcion>
         </section>
       ) : null}
@@ -50,45 +54,25 @@ export function PasoQue({ b, ligas, puedeCrear, cargando, error, onElegir, onRei
   );
 }
 
-export function PasoLiga({ b, organizacion, onChange }: Props) {
-  const nueva = (cambio: Partial<Borrador['nueva']>) => onChange({ ...b, nueva: { ...b.nueva, ...cambio } });
-  return (
-    <div className="space-y-4">
-      <Fichas titulo="¿Qué es?" valor={b.nueva.tipo} onChange={(tipo) => nueva({ tipo })}
-        opciones={[{ valor: 'liga', texto: 'Liga' }, { valor: 'torneo', texto: 'Torneo' }]} />
-      <Fichas titulo="¿Con qué pelota?" valor={b.nueva.modalidad} onChange={(modalidad) => nueva({ modalidad })}
-        opciones={[{ valor: 'Foam', texto: 'Foam' }, { valor: 'Cloth', texto: 'Cloth' }]} />
-      <Fichas titulo="¿Quiénes juegan?" valor={b.nueva.categoria} onChange={(categoria) => nueva({ categoria })}
-        opciones={(['Mixto', 'Masculino', 'Femenino', 'Libre'] as const).map((c) => ({ valor: c, texto: c }))} />
-      <div>
-        <label htmlFor="alta-nombre" className="text-sm font-semibold text-slate-900">Nombre</label>
-        <p className="text-xs text-slate-600">Sin el año: el año va en la temporada.</p>
-        <input id="alta-nombre" className={`${campo} mt-1.5`} maxLength={120} value={b.nueva.nombre ?? nombreLiga(b, organizacion)}
-          onChange={(e) => nueva({ nombre: e.target.value })} />
-      </div>
-    </div>
-  );
-}
-
-export function PasoCuando({ b, onChange }: Props) {
-  const temporada = (cambio: Partial<Borrador['temporada']>) => onChange({ ...b, temporada: { ...b.temporada, ...cambio } });
+export function PasoCuando({ valor, onChange }: { valor: Borrador['temporada']; onChange: (t: Borrador['temporada']) => void }) {
+  const temporada = (cambio: Partial<Borrador['temporada']>) => onChange({ ...valor, ...cambio });
   return (
     <div className="space-y-4">
       <div>
         <label htmlFor="alta-temporada" className="text-sm font-semibold text-slate-900">Nombre de la temporada</label>
         <p className="text-xs text-slate-600">Casi siempre alcanza con el año.</p>
-        <input id="alta-temporada" className={`${campo} mt-1.5 sm:max-w-xs`} maxLength={60} value={b.temporada.nombre} onChange={(e) => temporada({ nombre: e.target.value })} />
+        <input id="alta-temporada" className={`${campo} mt-1.5 sm:max-w-xs`} maxLength={60} value={valor.nombre} onChange={(e) => temporada({ nombre: e.target.value })} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="alta-inicio" className="text-sm font-semibold text-slate-900">Empieza</label>
           <p className="text-xs text-slate-600">Si no sabés el día justo, poné uno aproximado.</p>
-          <input id="alta-inicio" type="date" className={`${campo} mt-1.5`} value={b.temporada.fechaInicio} onChange={(e) => temporada({ fechaInicio: e.target.value })} />
+          <input id="alta-inicio" type="date" className={`${campo} mt-1.5`} value={valor.fechaInicio} onChange={(e) => temporada({ fechaInicio: e.target.value })} />
         </div>
         <div>
           <label htmlFor="alta-fin" className="text-sm font-semibold text-slate-900">Termina (opcional)</label>
           <p className="text-xs text-slate-600">Lo podés completar más adelante.</p>
-          <input id="alta-fin" type="date" min={b.temporada.fechaInicio || undefined} className={`${campo} mt-1.5`} value={b.temporada.fechaFin} onChange={(e) => temporada({ fechaFin: e.target.value })} />
+          <input id="alta-fin" type="date" min={valor.fechaInicio || undefined} className={`${campo} mt-1.5`} value={valor.fechaFin} onChange={(e) => temporada({ fechaFin: e.target.value })} />
         </div>
       </div>
     </div>
