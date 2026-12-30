@@ -74,8 +74,10 @@ export async function generarFixture(faseId: string) {
   return authFetch<{ mensaje: string; cantidad?: number }>(`/fases/${faseId}/generar-fixture`, { method: 'POST' });
 }
 
-export async function finalizarFase(faseId: string) {
-  return authFetch<{ mensaje: string; detalles?: any }>(`/fases/${faseId}/finalizar`, { method: 'POST' });
+/** Con partidos sin jugar el backend contesta 409 y dice cuántos: `forzar` la cierra igual. */
+export async function finalizarFase(faseId: string, forzar = false) {
+  return authFetch<{ mensaje: string; detalles?: { ganadores?: number; campeon?: string | null } }>(
+    `/fases/${faseId}/finalizar`, { method: 'POST', body: { forzar } });
 }
 
 export async function getFaseById(id: string): Promise<BackendFase> {

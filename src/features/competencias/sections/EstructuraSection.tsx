@@ -285,6 +285,7 @@ export default function EstructuraSection(props: Props) {
   const [confirmFinalizarFase, setConfirmFinalizarFase] = useState<{ fase: BackendFase; temporadaId: string } | null>(null);
   const [confirmReabrirFase,   setConfirmReabrirFase]   = useState<{ fase: BackendFase; temporadaId: string } | null>(null);
   const [reabrirFaseRiesgoAceptado, setReabrirFaseRiesgoAceptado] = useState(false);
+  const [partidosPendientes, setPartidosPendientes] = useState(0);
   const [savingFaseAction, setSavingFaseAction]         = useState(false);
 
   // ── Other modals ──────────────────────────────────────────────────────────
@@ -821,26 +822,41 @@ export default function EstructuraSection(props: Props) {
             <p className="text-sm text-slate-700">
               Se calcularán las posiciones finales y los equipos clasificarán a la siguiente fase según el reglamento.
             </p>
+            {partidosPendientes > 0 && (
+              <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-700">
+                {partidosPendientes === 1 ? 'Falta jugar 1 partido.' : `Faltan jugar ${partidosPendientes} partidos.`} Si la cerrás ahora, clasifican con la tabla como está.
+              </p>
+            )}
             <p className="text-xs text-slate-500">Esta acción puede deshacerse usando "Reabrir para corregir".</p>
           </div> as any
         }
-        confirmLabel={savingFaseAction ? 'Finalizando…' : 'Finalizar y clasificar'}
+        confirmLabel={savingFaseAction ? 'Finalizando…' : partidosPendientes ? 'Cerrarla igual' : 'Finalizar y clasificar'}
         variant="primary"
         onConfirm={async () => {
           if (!confirmFinalizarFase) return;
           setSavingFaseAction(true);
           try {
-            await finalizarFase(confirmFinalizarFase.fase._id);
-            addToast({ type: 'success', title: 'Fase finalizada correctamente' });
+            const { detalles } = await finalizarFase(confirmFinalizarFase.fase._id, partidosPendientes > 0);
+            addToast({
+              type: 'success',
+              title: 'Fase finalizada correctamente',
+              message: detalles?.campeon ? `Salió campeón ${detalles.campeon}.`
+                : detalles?.ganadores ? 'Ya podés generar los partidos de la fase que sigue.' : undefined,
+            });
             onRefresh?.();
             setConfirmFinalizarFase(null);
+            setPartidosPendientes(0);
           } catch (err: any) {
+            if (err?.status === 409 && err.details?.pendientes) {
+              setPartidosPendientes(err.details.pendientes);
+              return;
+            }
             addToast({ type: 'error', title: 'Error al finalizar fase', message: err?.message });
           } finally {
             setSavingFaseAction(false);
           }
         }}
-        onCancel={() => setConfirmFinalizarFase(null)}
+        onCancel={() => { setConfirmFinalizarFase(null); setPartidosPendientes(0); }}
       />
 
       {/* Reabrir fase */}
