@@ -157,10 +157,6 @@ const OrganizacionPage = () => {
           {!editMode ? (
             <div className="space-y-3 text-sm text-slate-700">
               <p className="flex flex-col">
-                <span className="text-xs font-medium uppercase tracking-wider text-slate-500">ID</span>
-                <span className="text-slate-900">{organizacionSeleccionada.id}</span>
-              </p>
-              <p className="flex flex-col">
                 <span className="text-xs font-medium uppercase tracking-wider text-slate-500">Nombre</span>
                 <span className="text-slate-900">{organizacionSeleccionada.nombre}</span>
               </p>

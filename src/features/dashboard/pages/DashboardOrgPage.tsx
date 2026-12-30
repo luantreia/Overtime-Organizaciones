@@ -141,7 +141,8 @@ const DashboardOrgPage = () => {
           }
 
           for (const t of temporadas) {
-            if (!t.fechaFin) {
+            // La fecha de fin es optativa: sólo hace falta si ya se juega y nadie salió campeón.
+            if (!t.fechaFin && t.estado === 'en_curso' && !t.ganador) {
               huecosAcumulados.push({
                 id: `temp-sin-fin-${t._id}`,
                 texto: `Temporada "${t.nombre}" (${nombreCompetencia}) no tiene fecha de fin`,
@@ -163,8 +164,11 @@ const DashboardOrgPage = () => {
             }
 
             if (noHaCerrado) {
+              // Unos playoffs vacíos son lo normal hasta que termine la fase que los llena.
+              const seLlenanSolas = new Set((t.fases ?? []).filter((f) => f.estado !== 'finalizada')
+                .flatMap((f) => [f.configuracion?.progresion?.destinoGanadores, f.configuracion?.progresion?.destinoPerdedores]).filter(Boolean).map(String));
               for (const f of t.fases ?? []) {
-                if ((f.participaciones ?? []).length === 0) {
+                if ((f.participaciones ?? []).length === 0 && !seLlenanSolas.has(f._id)) {
                   huecosAcumulados.push({
                     id: `fase-sin-equipos-${f._id}`,
                     texto: `Fase "${f.nombre ?? 'sin nombre'}" de "${t.nombre}" (${nombreCompetencia}) no tiene equipos inscriptos`,

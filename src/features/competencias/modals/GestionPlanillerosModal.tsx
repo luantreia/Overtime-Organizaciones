@@ -57,7 +57,7 @@ function Fila({
       </span>
       {a.hasta && (
         <span className="flex-shrink-0 text-[11px] text-muted">
-          hasta {new Date(a.hasta).toLocaleDateString()}
+          hasta {new Date(a.hasta).toLocaleDateString('es-AR')}
         </span>
       )}
       {heredada ? (

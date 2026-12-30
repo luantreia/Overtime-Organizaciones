@@ -1,4 +1,5 @@
 import { authFetch } from '../../../shared/utils/authFetch';
+import type { BackendFase } from './fasesService';
 
 export type BackendCompetencia = {
   _id: string;
@@ -93,7 +94,7 @@ export type BackendFaseConParticipaciones = {
   orden?: number;
   fechaInicio?: string;
   fechaFin?: string;
-  configuracion?: Record<string, unknown>;
+  configuracion?: BackendFase['configuracion'];
   participaciones: Array<{
     _id: string;
     fase: string;
@@ -114,6 +115,7 @@ export type BackendTemporadaConDatos = {
   nombre: string;
   descripcion?: string;
   estado?: string;
+  ganador?: string | { _id: string; nombre?: string } | null;
   fechaInicio?: string;
   fechaFin?: string;
   participaciones: Array<{

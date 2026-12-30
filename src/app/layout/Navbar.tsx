@@ -13,6 +13,7 @@ import {
 import BarraNavegacion from '../../shared/components/BarraNavegacion';
 import { useAuth } from '../providers/AuthContext';
 import { useOrganizacion } from '../providers/OrganizacionContext';
+import { useAvisosSinLeer } from '../../features/notificaciones/hooks/useAvisosSinLeer';
 import OrganizationSelector from '../../features/organizacion/components/OrganizationSelector';
 
 export default function Navbar() {
@@ -21,6 +22,7 @@ export default function Navbar() {
   // Sólo lo que le toca a cada rol. Quien planilla o arbitra trabaja en Overtime Partido.
   const permisos = useOrganizacion().organizacionSeleccionada?.permisos;
   const conCompetencias = !permisos?.soloPartidos;
+  const sinLeer = useAvisosSinLeer(isAuthenticated && conCompetencias);
 
   return (
     <BarraNavegacion
@@ -35,7 +37,7 @@ export default function Navbar() {
           ? [
               { to: '/competencias', label: 'Competencias', Icon: TrophyIcon },
               { to: '/partidos', label: 'Partidos', Icon: CalendarDaysIcon },
-              { to: '/notificaciones', label: 'Notificaciones', Icon: BellIcon, aviso: true },
+              { to: '/notificaciones', label: 'Notificaciones', Icon: BellIcon, aviso: true, pendientes: sinLeer },
             ]
           : []),
       ]}

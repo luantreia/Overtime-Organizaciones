@@ -175,7 +175,7 @@ export default function GestionEquiposTemporadaModal({
                           {s.datosPropuestos?.equipoNombre || s.datosPropuestos?.equipoId || 'Equipo'}
                         </span>
                         <span className="text-2xs font-medium uppercase text-slate-500">
-                          Solicitado {new Date(s.createdAt).toLocaleDateString()}
+                          Solicitado {new Date(s.createdAt).toLocaleDateString('es-AR')}
                         </span>
                       </div>
                     </div>
@@ -219,7 +219,7 @@ export default function GestionEquiposTemporadaModal({
                           {s.datosPropuestos?.equipoNombre || s.datosPropuestos?.equipoId || 'Equipo'}
                         </span>
                         <span className="text-2xs font-medium uppercase text-muted">
-                          Enviado {new Date(s.createdAt).toLocaleDateString()}
+                          Enviado {new Date(s.createdAt).toLocaleDateString('es-AR')}
                         </span>
                       </div>
                     </div>

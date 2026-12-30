@@ -160,7 +160,7 @@ export default function JugadoresTemporadaModal({ isOpen, onClose, participacion
             </span>
           ) : opt.estado === 'baja' ? (
             <span className="flex-shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-2xs font-bold uppercase tracking-wide text-amber-700">
-              Baja{opt.hasta ? ` · hasta ${new Date(opt.hasta).toLocaleDateString()}` : ''}
+              Baja{opt.hasta ? ` · hasta ${new Date(opt.hasta).toLocaleDateString('es-AR')}` : ''}
             </span>
           ) : undefined,
         };
