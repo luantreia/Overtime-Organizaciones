@@ -6,6 +6,7 @@ import {
   ChartBarIcon,
   HomeIcon,
   MapPinIcon,
+  TicketIcon,
   TrophyIcon,
   UserCircleIcon,
 } from '@heroicons/react/24/outline';
@@ -42,6 +43,7 @@ export default function Navbar() {
         {
           links: [
             { to: '/organizacion', label: 'Organización', Icon: BuildingOffice2Icon },
+            ...(!permisos || permisos.creaCompetencias ? [{ to: '/actividades', label: 'Actividades', Icon: TicketIcon }] : []),
             ...(!permisos || permisos.esAdmin ? [{ to: '/sedes', label: 'Sedes', Icon: MapPinIcon }] : []),
             ...(conCompetencias ? [{ to: '/estadisticas', label: 'Estadísticas', Icon: ChartBarIcon }] : []),
             { to: '/perfil', label: 'Perfil', Icon: UserCircleIcon },
