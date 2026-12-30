@@ -4,6 +4,7 @@ import { UsersIcon } from '@heroicons/react/20/solid';
 import type { BackendTemporada, BackendFase, BackendParticipacionTemporada, BackendParticipacionFase } from '../services';
 import { finalizarFase } from '../services';
 import { opcionesEquiposParaTemporada, type EquipoDisponibleOpcion } from '../services/participacionTemporadaService';
+import GestionAnfitriona from '../../anfitrionas/GestionAnfitriona';
 import CrearFaseModal from '../modals/CrearFaseModal';
 import JugadoresTemporadaModal from '../modals/JugadoresTemporadaModal';
 import GestionEquiposTemporadaModal from '../modals/GestionEquiposTemporadaModal';
@@ -123,6 +124,8 @@ function PlayoffBracketOverview({ faseId }: { faseId: string }) {
 
 type Props = {
   esAdmin: boolean;
+  /** Nombrar anfitriona. */
+  esAdminOrganizacion?: boolean;
   loading: boolean;
   competenciaId: string;
   competenciaNombre?: string;
@@ -162,7 +165,7 @@ type Props = {
 
 export default function EstructuraSection(props: Props) {
   const {
-    esAdmin, loading, competenciaId, competenciaNombre, organizacionId, onRefresh,
+    esAdmin, esAdminOrganizacion, loading, competenciaId, competenciaNombre, organizacionId, onRefresh,
     temporadas, fasesPorTemporada, onSubmitCrearFase,
     onEditarTemporada, onAsignarCampeon, onEliminarTemporada, onGenerarFixture,
     onEditarFase, onEliminarFase,
@@ -492,6 +495,8 @@ export default function EstructuraSection(props: Props) {
                 </button>
               </div>
             </div>
+
+            {esAdminOrganizacion ? <GestionAnfitriona temporadaId={t._id} /> : null}
 
             {/* Fases */}
             <div className="px-6 py-5">

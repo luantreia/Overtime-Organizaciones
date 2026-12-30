@@ -8,6 +8,8 @@ import ModalAlineacionPartido from '../../partidos/components/modals/ModalAlinea
 import ModalInformacionPartido from '../../partidos/components/modals/ModalInformacionPartido';
 import ModalBulkEditFechasPartidos from '../../partidos/components/modals/ModalBulkEditFechasPartidos';
 import CalendarioPartidos from '../../partidos/components/CalendarioPartidos';
+import CuerpoArbitralModal from '../modals/CuerpoArbitralModal';
+import GestionPlanillerosModal from '../modals/GestionPlanillerosModal';
 import { useToken } from '../../../app/providers/AuthContext';
 
 type Props = {
@@ -23,6 +25,8 @@ type Props = {
   onRefresh?: () => void; // Para recargar datos después de cerrar modales si es necesario
   puedeGestionar: boolean;
   puedeStats: boolean;
+  /** Los ve la organización que recibe la edición: suma los árbitros y saca lo que decide la dueña. */
+  anfitriona?: boolean;
 };
 
 export default function PartidosSection({
@@ -38,6 +42,7 @@ export default function PartidosSection({
   onRefresh,
   puedeGestionar,
   puedeStats,
+  anfitriona = false,
 }: Props) {
   const token = useToken();
   
@@ -48,6 +53,8 @@ export default function PartidosSection({
   const [partidoAlineacionId, setPartidoAlineacionId] = useState<string | null>(null);
   const [infoModalAbierto, setInfoModalAbierto] = useState(false);
   const [partidoInfoId, setPartidoInfoId] = useState<string | null>(null);
+  const [arbitros, setArbitros] = useState<Partido | null>(null);
+  const [otrosAccesos, setOtrosAccesos] = useState<Partido | null>(null);
   const [bulkEditAbierto, setBulkEditAbierto] = useState(false);
   const [vista, setVista] = useState<'lista' | 'calendario'>('lista');
 
@@ -81,7 +88,7 @@ export default function PartidosSection({
       <div className="mb-6 space-y-4">
         <div className="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="grid gap-3 sm:grid-cols-3">
-            <label className="block text-xs font-medium text-slate-600">
+            {anfitriona ? null : <label className="block text-xs font-medium text-slate-600">
               Temporada
               <select
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:ring-brand-500"
@@ -93,7 +100,7 @@ export default function PartidosSection({
                   <option key={temp._id} value={temp._id}>{temp.nombre || temp._id}</option>
                 ))}
               </select>
-            </label>
+            </label>}
             <label className="block text-xs font-medium text-slate-600">
               Fase
               <select
@@ -181,6 +188,15 @@ export default function PartidosSection({
                   >
                     🖊️ Datos
                   </button>
+                  {anfitriona ? (
+                    <button
+                      type="button"
+                      onClick={() => setArbitros(p)}
+                      className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                    >
+                      Árbitros
+                    </button>
+                  ) : null}
                   </>}
                   {puedeStats && <button
                     type="button"
@@ -229,15 +245,36 @@ export default function PartidosSection({
 
       <ModalInformacionPartido
         partidoId={partidoInfoId}
+        anfitriona={anfitriona}
         isOpen={infoModalAbierto && Boolean(partidoInfoId)}
         onClose={() => {
           setInfoModalAbierto(false);
           setPartidoInfoId(null);
+          if (anfitriona) onRefresh?.();
         }}
+      />
+
+      {arbitros ? (
+        <CuerpoArbitralModal
+          isOpen
+          partido={arbitros}
+          partidosDeLaFase={partidos.filter((p) => p.faseId === arbitros.faseId)}
+          faseId={arbitros.faseId}
+          onClose={() => setArbitros(null)}
+          onOtrosAccesos={() => { setOtrosAccesos(arbitros); setArbitros(null); }}
+        />
+      ) : null}
+      <GestionPlanillerosModal
+        isOpen={!!otrosAccesos}
+        partidoId={otrosAccesos?.id}
+        faseId={otrosAccesos?.faseId}
+        fechaPartido={otrosAccesos?.fecha}
+        onClose={() => setOtrosAccesos(null)}
       />
 
       <ModalBulkEditFechasPartidos
         isOpen={bulkEditAbierto}
+        anfitriona={anfitriona}
         partidos={partidosFiltrados}
         onClose={() => setBulkEditAbierto(false)}
         onUpdated={() => {

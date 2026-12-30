@@ -23,9 +23,11 @@ interface ModalInformacionPartidoProps {
   onClose: () => void;
   /** Si se pasa, habilita "Eliminar partido" en el modal. Ausente = sin permiso para eliminar. */
   onEliminar?: (partidoId: string) => Promise<void> | void;
+  /** La organización que recibe la edición: no cambia el nombre ni el lugar del partido en el torneo. */
+  anfitriona?: boolean;
 }
 
-const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: ModalInformacionPartidoProps) => {
+const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar, anfitriona = false }: ModalInformacionPartidoProps) => {
   const { addToast } = useToast();
   const { organizacionSeleccionada } = useOrganizacion();
   const [partido, setPartido] = useState<PartidoDetallado | null>(null);
@@ -51,6 +53,8 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
     division?: string;
     videoUrl?: string;
   } | null>(null);
+  // Como vino: al guardar sólo se manda lo que cambió.
+  const [original, setOriginal] = useState<typeof datosEdicion>(null);
   const [competencias, setCompetencias] = useState<Competencia[]>([]);
 
   const equipoContextoId = useMemo(() => {
@@ -68,7 +72,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
       setLoading(true);
       const detalle = await getPartidoDetallado(partidoId);
       setPartido(detalle);
-      setDatosEdicion({
+      const comoVino = {
         fecha: valorInputPartido(detalle.fecha),
         fechaConfirmada: (detalle as any).fechaConfirmada !== false,
         lugar: lugarDe(detalle),
@@ -87,7 +91,9 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
         grupo: (detalle as any).grupo || '',
         division: (detalle as any).division || '',
         videoUrl: (detalle as any).videoUrl || '',
-      });
+      };
+      setOriginal(comoVino);
+      setDatosEdicion(comoVino);
     } catch (err) {
       console.error('Error al cargar información del partido:', err);
       addToast({ type: 'error', title: 'Error', message: 'No pudimos obtener los datos del partido.' });
@@ -128,12 +134,13 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
     }
     try {
       const { fecha, lugar, ...rest } = datosEdicion;
+      const cambio = (k: keyof typeof datosEdicion) => JSON.stringify(datosEdicion[k]) !== JSON.stringify(original?.[k]);
       const payload = {
-        ...rest,
-        ...lugarParaGuardar(lugar),
-        fecha: fechaDesdeInput(fecha, partido?.fecha),
+        ...Object.fromEntries(Object.entries(rest).filter(([k]) => cambio(k as keyof typeof rest))),
+        ...(cambio('lugar') ? lugarParaGuardar(lugar) : {}),
+        ...(cambio('fecha') ? { fecha: fechaDesdeInput(fecha, partido?.fecha) } : {}),
       };
-      await editarPartido(partidoId, payload);
+      if (Object.keys(payload).length) await editarPartido(partidoId, payload);
       await cargar();
       setModoEdicion(false);
       addToast({ type: 'success', title: 'Guardado', message: 'Se actualizaron los datos del partido' });
@@ -272,7 +279,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
                    </div>
                    
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="col-span-full">
+                    {anfitriona ? null : <div className="col-span-full">
                       <label htmlFor="modalinformacionpartido-nombre-del-partido" className="block text-[11px] font-bold text-slate-500 uppercase mb-1 ml-1">Nombre del Partido</label>
                       <input id="modalinformacionpartido-nombre-del-partido"
                         type="text"
@@ -283,7 +290,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
                         }
                         className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                       />
-                    </div>
+                    </div>}
                     <div>
                       <label htmlFor="modalinformacionpartido-fecha-y-hora" className="block text-[11px] font-bold text-slate-500 uppercase mb-1 ml-1">Fecha y Hora</label>
                       <input id="modalinformacionpartido-fecha-y-hora"
@@ -412,7 +419,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
                 </div>
 
                 {/* Sección Torneo Avanzada */}
-                <div className="pt-4 border-t border-slate-100 space-y-4">
+                {anfitriona ? null : <div className="pt-4 border-t border-slate-100 space-y-4">
                   <div className="flex items-center gap-2 text-brand-600">
                       <div className="p-1 bg-brand-50 rounded">
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
@@ -479,7 +486,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar }: Mod
                       </div>
                     </div>
                   </div>
-                </div>
+                </div>}
 
                 {/* Sección Marcador Manual */}
                 <div className="pt-4 border-t border-slate-100 bg-slate-50 -mx-6 px-6 py-5 rounded-b-2xl">

@@ -235,8 +235,9 @@ function Asistente({ organizacion, certamenId }: {
                   <p className="text-sm font-semibold text-slate-900">{c}</p>
                   <p className={`text-xs ${pendiente ? 'font-semibold text-amber-800' : 'text-slate-600'}`}>
                     {pendiente ? 'Falta elegir cómo se juega' : [
-                      nombreFormato(completa, d), n ? cuantos(n, 'equipo', 'equipos') : 'sin equipos por ahora', partidos ? cuantos(partidos, 'partido', 'partidos') : null,
-                    ].filter(Boolean).join(' · ')}
+                      nombreFormato(completa, d), n ? cuantos(n, 'equipo', 'equipos') : 'sin equipos por ahora'
+                    ].join(' · ')}
+                    {partidos ? <span className="hidden sm:inline"> · {cuantos(partidos, 'partido', 'partidos')}</span> : null}
                   </p>
                 </div>
                 <button type="button" aria-label={`${pendiente ? 'Elegir' : 'Cambiar'} ${c}`} onClick={() => irA('categorias', c)} className="min-h-[2.75rem] shrink-0 rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50">

@@ -11,6 +11,7 @@ import type { ISolicitudEdicion } from '../../../shared/features/solicitudes/typ
 import type { Partido } from '../../../types';
 import AtencionSection, { type HuecoDato, type PartidoPendiente } from '../sections/AtencionSection';
 import PedidosAfiliacion from '../../../shared/features/afiliaciones/PedidosAfiliacion';
+import EdicionesRecibidas from '../../anfitrionas/EdicionesRecibidas';
 import ReclamosSection from '../sections/ReclamosSection';
 import ProximosPartidosSection from '../sections/ProximosPartidosSection';
 import ProgresoTemporadasSection, { type ProgresoTemporada } from '../sections/ProgresoTemporadasSection';
@@ -274,6 +275,8 @@ const DashboardOrgPage = () => {
       <ReclamosSection organizacionId={organizacionSeleccionada.id} />
 
       {permisos?.esAdmin ? <PedidosAfiliacion tipo="organizacion" entidadId={organizacionSeleccionada.id} /> : null}
+
+      <EdicionesRecibidas organizacionId={organizacionSeleccionada.id} />
 
       <AtencionSection
         loading={loadingResumen || loadingSolicitudes}

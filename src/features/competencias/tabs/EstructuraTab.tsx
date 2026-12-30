@@ -142,6 +142,7 @@ export default function EstructuraTab({ competenciaId, detalle }: Props) {
     <>
       <EstructuraSection
         esAdmin={esAdmin}
+        esAdminOrganizacion={detalle.esAdminOrganizacion && !!organizacionId}
         loading={loading}
         competenciaId={competenciaId}
         competenciaNombre={datos.nombre}

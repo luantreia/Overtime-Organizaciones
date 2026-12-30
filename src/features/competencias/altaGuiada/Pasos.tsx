@@ -4,7 +4,7 @@ import { agrupar } from '../agrupar';
 import type { DatosAlta } from '../services/altaGuiadaService';
 import { Fichas, Opcion, campo } from './piezas';
 import {
-  armaFixture, conFormato, etiquetaZona, fixturePosible, nombreLiga, preguntaClasificados, tipoInicial,
+  armaFixture, conFormato, etiquetaZona, fixturePosible, preguntaClasificados, tipoInicial,
   type Borrador, type FormatoLiga,
 } from './reglas';
 
@@ -143,7 +143,7 @@ export function PasoRevisar({ b, datos, organizacion, onChange }: Props) {
   const { partidos, motivo } = fixturePosible(b, datos);
   const tipo = tipoInicial(b, datos);
   const filas: [string, string][] = [
-    ['Liga', datos ? tituloLiga(datos.competencia) : nombreLiga(b, organizacion)],
+    ['Liga', datos ? tituloLiga(datos.competencia) : b.nueva.nombre ?? ''],
     ['Temporada', `${b.temporada.nombre.trim()}, desde el ${dia(b.temporada.fechaInicio)}`],
     ['Formato', nombreFormato(b, datos)],
     ...(preguntaClasificados(b, datos)

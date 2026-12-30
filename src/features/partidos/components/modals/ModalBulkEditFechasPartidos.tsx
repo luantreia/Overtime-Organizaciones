@@ -10,6 +10,8 @@ interface ModalBulkEditFechasPartidosProps {
   partidos: Partido[];
   onClose: () => void;
   onUpdated: () => void;
+  /** La que recibe la edición no cambia la etapa. */
+  anfitriona?: boolean;
 }
 
 const ESTADOS: Array<{ value: Partido['estado']; label: string }> = [
@@ -20,7 +22,7 @@ const ESTADOS: Array<{ value: Partido['estado']; label: string }> = [
   { value: 'cancelado', label: 'Cancelado' },
 ];
 
-const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated }: ModalBulkEditFechasPartidosProps) => {
+const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anfitriona = false }: ModalBulkEditFechasPartidosProps) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [etapa, setEtapa] = useState('');
   const [fecha, setFecha] = useState('');

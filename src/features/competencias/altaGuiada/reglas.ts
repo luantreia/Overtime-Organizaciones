@@ -51,13 +51,6 @@ export const borradorVacio = (hoy = new Date()): Borrador => ({
 
 export const PASOS: Paso[] = ['que', 'cuando', 'como', 'quienes', 'revisar'];
 
-export const nombreSugerido = (b: Borrador, organizacion: string) => {
-  const { tipo, modalidad, categoria } = b.nueva;
-  if (!modalidad || !categoria) return '';
-  return `${tipo === 'torneo' ? 'Torneo' : 'Liga'} ${modalidad} ${categoria} ${organizacion}`;
-};
-export const nombreLiga = (b: Borrador, organizacion: string) => (b.nueva.nombre ?? nombreSugerido(b, organizacion)).trim();
-
 /** Con qué fase arranca la temporada: decide si hay divisiones, grupos o cruces. */
 export const tipoInicial = (b: Borrador, datos: DatosAlta | null): TipoFase | null => {
   if (b.formato === 'repetir') return datos?.anterior?.fases[0]?.tipo ?? null;
@@ -201,7 +194,7 @@ export const armarPedido = (b: Borrador, datos: DatosAlta | null, organizacion: 
   return {
     ...(b.ligaId
       ? { competenciaId: b.ligaId }
-      : { competencia: { organizacion: organizacion.id, nombre: nombreLiga(b, organizacion.nombre), modalidad: b.nueva.modalidad, categoria: b.nueva.categoria, tipo: b.nueva.tipo } }),
+      : { competencia: { organizacion: organizacion.id, nombre: (b.nueva.nombre ?? '').trim(), modalidad: b.nueva.modalidad, categoria: b.nueva.categoria, tipo: b.nueva.tipo } }),
     temporada: { nombre: nombre.trim(), fechaInicio, ...(fechaFin ? { fechaFin } : {}) },
     ...(b.formato === 'repetir' ? { copiarDe: datos?.anterior?._id } : { formato: b.formato as FormatoLiga }),
     clasifican,
