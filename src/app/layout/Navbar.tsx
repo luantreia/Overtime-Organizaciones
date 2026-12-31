@@ -10,6 +10,7 @@ import {
   MapPinIcon,
   TicketIcon,
   TrophyIcon,
+  TvIcon,
   UserCircleIcon,
 } from '@heroicons/react/24/outline';
 import BarraNavegacion from '../../shared/components/BarraNavegacion';
@@ -52,6 +53,7 @@ export default function Navbar() {
             { to: '/organizacion', label: 'Organización', Icon: BuildingOffice2Icon },
             ...(!permisos || permisos.creaCompetencias ? [{ to: '/actividades', label: 'Actividades', Icon: TicketIcon }] : []),
             ...(conCompetencias ? [{ to: '/estadisticas', label: 'Estadísticas', Icon: ChartBarIcon }] : []),
+            ...(!permisos || permisos.videos ? [{ to: '/canal', label: 'Canal de TV', Icon: TvIcon }] : []),
             { to: '/perfil', label: 'Mi perfil', Icon: UserCircleIcon },
           ],
         },

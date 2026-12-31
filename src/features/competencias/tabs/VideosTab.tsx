@@ -24,7 +24,7 @@ const nombrePartido = (p: Partido) => {
  * Pestaña Videos: el catálogo de videos de la competencia. Cada video puede ser una cámara de un
  * partido (la primera es la principal: la que ven la ficha y Overtime TV) o un video suelto de la
  * competencia (highlights, resúmenes). Lo que se carga acá sale directo, sin aprobación.
- * Los canales de la TV no se arman acá: son de Overtime-Admin.
+ * Entran solos al canal de TV de la organización (features/canal).
  */
 export default function VideosTab({ competenciaId }: Props) {
   const { addToast } = useToast();

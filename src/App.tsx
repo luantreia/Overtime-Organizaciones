@@ -24,6 +24,7 @@ import ActividadesOrgPage from './features/actividades/pages/ActividadesOrgPage'
 import JornadasPage from './features/jornadas/JornadasPage';
 import JornadaPage from './features/jornadas/JornadaPage';
 import ArbitrosPage from './features/arbitros/ArbitrosPage';
+import CanalPage from './features/canal/CanalPage';
 import SedesOrgPage from './features/sedes/pages/SedesOrgPage';
 
 const App = () => {
@@ -70,6 +71,7 @@ const App = () => {
             <Route path="/jornadas/:id" element={<JornadaPage />} />
             <Route path="/arbitros" element={<ArbitrosPage />} />
             <Route path="/sedes" element={<SedesOrgPage />} />
+            <Route path="/canal" element={<CanalPage />} />
             <Route path="/estadisticas" element={<EstadisticasOrgPage />} />
             <Route path="/notificaciones" element={<NotificacionesOrgPage />} />
             <Route path="/perfil" element={<PerfilPage />} />
