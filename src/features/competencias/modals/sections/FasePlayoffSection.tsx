@@ -138,7 +138,7 @@ export default function FasePlayoffSection({
           <ul className="list-disc pl-4">
             <li>Edite <strong>Seed</strong> para ordenar el emparejamiento inicial.</li>
             <li>Use <strong>Pos</strong> si necesita registrar una posición de cabeza de serie alternativa.</li>
-            <li>El botón <strong>Generar llave</strong> crea automáticamente la llave según Seeds (si está conectado en el backend).</li>
+            <li>Los cruces se arman solos al cerrar la fase anterior. Si faltan, <strong>Generar llave</strong> los crea según el Seed.</li>
             <li>Puede <strong>agregar partidos</strong> manualmente debajo y optar por fijar la <strong>Etapa</strong> (cuartos, semi, final, etc.).</li>
           </ul>
         </HelpBadge>

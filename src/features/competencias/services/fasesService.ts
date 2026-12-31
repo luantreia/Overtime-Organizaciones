@@ -74,9 +74,18 @@ export async function generarFixture(faseId: string) {
   return authFetch<{ mensaje: string; cantidad?: number }>(`/fases/${faseId}/generar-fixture`, { method: 'POST' });
 }
 
+export type CrucesArmados = {
+  fase: string;
+  nombre: string;
+  partidos: number;
+  estado: 'armados' | 'actualizados' | 'estaban' | 'pendiente';
+  /** Qué tiene que revisar la organización, si hace falta. */
+  aviso: string | null;
+};
+
 /** Con partidos sin jugar el backend contesta 409 y dice cuántos: `forzar` la cierra igual. */
 export async function finalizarFase(faseId: string, forzar = false) {
-  return authFetch<{ mensaje: string; detalles?: { ganadores?: number; campeon?: string | null } }>(
+  return authFetch<{ mensaje: string; detalles?: { ganadores?: number; campeon?: string | null; cruces?: CrucesArmados[] } }>(
     `/fases/${faseId}/finalizar`, { method: 'POST', body: { forzar } });
 }
 

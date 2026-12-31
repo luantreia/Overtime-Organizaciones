@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { UsersIcon } from '@heroicons/react/20/solid';
 import type { BackendTemporada, BackendFase, BackendParticipacionTemporada, BackendParticipacionFase } from '../services';
 import { finalizarFase } from '../services';
+import { avisoDeCierre } from '../utils/avisoDeCierre';
 import { opcionesEquiposParaTemporada, type EquipoDisponibleOpcion } from '../services/participacionTemporadaService';
 import GestionAnfitriona from '../../anfitrionas/GestionAnfitriona';
 import CrearFaseModal from '../modals/CrearFaseModal';
@@ -94,7 +95,8 @@ function mapParticipacionesFase(participaciones: BackendParticipacionFase[]) {
 
 // ─── PlayoffBracketOverview (fuera del render para evitar re-mounts) ──────────
 
-function PlayoffBracketOverview({ faseId }: { faseId: string }) {
+/** `participantes` cambia al recargar la temporada: así aparecen los cruces recién armados. */
+function PlayoffBracketOverview({ faseId, participantes }: { faseId: string; participantes: BackendParticipacionFase[] | undefined }) {
   const [matches, setMatches] = useState<Partido[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -103,7 +105,7 @@ function PlayoffBracketOverview({ faseId }: { faseId: string }) {
       .then(setMatches)
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [faseId]);
+  }, [faseId, participantes]);
 
   if (loading) return <div className="py-6 text-center text-xs text-muted">Cargando llaves…</div>;
   if (matches.length === 0) return (
@@ -284,7 +286,6 @@ export default function EstructuraSection(props: Props) {
   // ── Finalizar / Reabrir fase ──────────────────────────────────────────────
   const [confirmFinalizarFase, setConfirmFinalizarFase] = useState<{ fase: BackendFase; temporadaId: string } | null>(null);
   const [confirmReabrirFase,   setConfirmReabrirFase]   = useState<{ fase: BackendFase; temporadaId: string } | null>(null);
-  const [reabrirFaseRiesgoAceptado, setReabrirFaseRiesgoAceptado] = useState(false);
   const [partidosPendientes, setPartidosPendientes] = useState(0);
   const [savingFaseAction, setSavingFaseAction]         = useState(false);
 
@@ -593,7 +594,7 @@ export default function EstructuraSection(props: Props) {
                                 esFinalizada ? (
                                   <button
                                     type="button"
-                                    onClick={() => { setReabrirFaseRiesgoAceptado(false); setConfirmReabrirFase({ fase: f, temporadaId: t._id }); }}
+                                    onClick={() => setConfirmReabrirFase({ fase: f, temporadaId: t._id })}
                                     className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-700 transition-colors hover:bg-amber-100"
                                   >
                                     Reabrir para corregir
@@ -615,7 +616,7 @@ export default function EstructuraSection(props: Props) {
                               <div className="space-y-4">
                                 <div className="rounded-xl border border-slate-100 bg-slate-50/40 p-3">
                                   <p className="mb-3 text-2xs font-bold uppercase tracking-widest text-muted">Bracket</p>
-                                  <PlayoffBracketOverview faseId={f._id} />
+                                  <PlayoffBracketOverview faseId={f._id} participantes={participacionesFasePorId[f._id]} />
                                 </div>
                                 {participantesFase.length > 0 && (
                                   <div>
@@ -820,7 +821,9 @@ export default function EstructuraSection(props: Props) {
         message={
           <div className="space-y-2">
             <p className="text-sm text-slate-700">
-              Se calcularán las posiciones finales y los equipos clasificarán a la siguiente fase según el reglamento.
+              {confirmFinalizarFase?.fase.configuracion?.progresion?.destinoGanadores
+                ? 'Se calculan las posiciones finales, los clasificados pasan a la fase que sigue y, si es un playoff, se arman los cruces.'
+                : 'Se calculan las posiciones finales.'}
             </p>
             {partidosPendientes > 0 && (
               <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-700">
@@ -837,12 +840,7 @@ export default function EstructuraSection(props: Props) {
           setSavingFaseAction(true);
           try {
             const { detalles } = await finalizarFase(confirmFinalizarFase.fase._id, partidosPendientes > 0);
-            addToast({
-              type: 'success',
-              title: 'Fase finalizada correctamente',
-              message: detalles?.campeon ? `Salió campeón ${detalles.campeon}.`
-                : detalles?.ganadores ? 'Ya podés generar los partidos de la fase que sigue.' : undefined,
-            });
+            addToast(avisoDeCierre(detalles));
             onRefresh?.();
             setConfirmFinalizarFase(null);
             setPartidosPendientes(0);
@@ -867,27 +865,14 @@ export default function EstructuraSection(props: Props) {
           <div className="space-y-3">
             <p className="text-sm text-slate-700">La fase volverá al estado "en curso" y podrás volver a finalizarla.</p>
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">
-              Importante: eliminá manualmente los equipos en las fases de destino antes de volver a clasificarlos, o quedarán duplicados.
+              Si al cerrarla de nuevo cambia quién clasifica, los cruces se actualizan solos y conservan día, sede y árbitros. Si la fase que sigue ya empezó, no se tocan.
             </p>
-            <label className="flex items-start gap-2 text-xs font-semibold text-slate-700">
-              <input
-                type="checkbox"
-                className="mt-0.5"
-                checked={reabrirFaseRiesgoAceptado}
-                onChange={(e) => setReabrirFaseRiesgoAceptado(e.target.checked)}
-              />
-              Entiendo el riesgo de duplicados y ya revisé las fases de destino.
-            </label>
           </div> as any
         }
         confirmLabel={savingFaseAction ? 'Reabriendo…' : 'Reabrir'}
         variant="danger"
         onConfirm={async () => {
           if (!confirmReabrirFase) return;
-          if (!reabrirFaseRiesgoAceptado) {
-            addToast({ type: 'error', title: 'Confirmá que revisaste el riesgo antes de continuar' });
-            return;
-          }
           setSavingFaseAction(true);
           try {
             await onEditarFase(confirmReabrirFase.fase, confirmReabrirFase.temporadaId, { estado: 'en_curso' });
