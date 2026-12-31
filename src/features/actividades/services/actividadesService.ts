@@ -40,6 +40,14 @@ export const DIAS = [
   { valor: 'domingo', texto: 'Domingo', plural: 'domingos' },
 ];
 
+const FECHA: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+type ConDia = { semanal: true; diaSemana: string; horaInicio: string; horaFin: string } | { semanal: false; fechaInicio: string };
+export const cuando = (a: ConDia) =>
+  a.semanal
+    ? `Todos los ${DIAS.find((d) => d.valor === a.diaSemana)?.plural}, ${a.horaInicio} a ${a.horaFin}`
+    : new Date(a.fechaInicio).toLocaleString('es-AR', FECHA);
+export const ordenDia = (a: ConDia) => (a.semanal ? DIAS.findIndex((d) => d.valor === a.diaSemana) : 0);
+
 const RUTA = { unica: '/actividades', semanal: '/actividades-recurrentes' };
 const rutaDe = (semanal: boolean) => (semanal ? RUTA.semanal : RUTA.unica);
 
@@ -49,6 +57,16 @@ export const listar = async (organizacion: string) => {
     authFetch<Semanal[]>(`${RUTA.semanal}?organizacion=${organizacion}`),
   ]);
   return { unicas, semanales };
+};
+type DeAgenda = { _id: string; nombre: string; tipo: string; ubicacion?: string; sede?: { nombre: string } | null; de: string | null };
+type AgendaSemanal = DeAgenda & { diaSemana: string; horaInicio: string; horaFin: string };
+type AgendaUnica = DeAgenda & { fechaInicio: string; fechaFin: string };
+export type DeAfiliado = ({ semanal: true } & AgendaSemanal) | ({ semanal: false } & AgendaUnica);
+
+/** Lo público de toda la cadena de afiliados. `de` vacío es lo propio, que ya está en la lista de arriba. */
+export const deAfiliados = async (organizacion: string): Promise<DeAfiliado[]> => {
+  const { semanales, eventos } = await authFetch<{ semanales: AgendaSemanal[]; eventos: AgendaUnica[] }>(`/afiliaciones/agenda?organizacion=${organizacion}`);
+  return [...semanales.map((a) => ({ ...a, semanal: true as const })), ...eventos.map((a) => ({ ...a, semanal: false as const }))].filter((a) => a.de);
 };
 export const crear = (semanal: boolean, organizacion: string, datos: DatosUnica | DatosSemanal) =>
   authFetch(rutaDe(semanal), { method: 'POST', body: { ...datos, organizacion } });

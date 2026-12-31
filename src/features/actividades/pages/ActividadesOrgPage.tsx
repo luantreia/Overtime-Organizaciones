@@ -6,17 +6,11 @@ import { textoLugar } from '../../../shared/features/sedes/SelectorSede';
 import { PUBLIC_URL } from '../../../shared/utils/publicUrl';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import { SedeService } from '../../sedes/services/sedeService';
+import DeAfiliados from '../components/DeAfiliados';
 import FormularioActividad from '../components/FormularioActividad';
-import { DIAS, TIPOS, actualizar, eliminar, listar, type Actividad } from '../services/actividadesService';
-
-const FECHA: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
-const cuando = (a: Actividad) =>
-  a.semanal
-    ? `Todos los ${DIAS.find((d) => d.valor === a.diaSemana)?.plural}, ${a.horaInicio} a ${a.horaFin}`
-    : new Date(a.fechaInicio).toLocaleString('es-AR', FECHA);
+import { TIPOS, actualizar, cuando, eliminar, listar, ordenDia, type Actividad } from '../services/actividadesService';
 
 const BOTON = 'min-h-[44px] rounded-lg px-3 text-sm font-semibold disabled:opacity-50';
-const ordenDia = (a: Actividad) => (a.semanal ? DIAS.findIndex((d) => d.valor === a.diaSemana) : 0);
 
 /** Lo que la organización ofrece además de sus competencias: lo de todas las semanas y lo de un día. */
 export default function ActividadesOrgPage() {
@@ -177,6 +171,8 @@ export default function ActividadesOrgPage() {
           {lista(grupos.pasadas)}
         </details>
       )}
+
+      <DeAfiliados organizacionId={orgId} />
 
       {edicion && (
         <FormularioActividad

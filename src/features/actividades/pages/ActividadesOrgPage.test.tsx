@@ -15,14 +15,14 @@ jest.mock('../../../app/providers/OrganizacionContext', () => ({
 const comun = { tipo: 'recreativo', sede: 's1', ubicacion: '', abiertoA: 'cualquiera', descripcion: '', visibilidadPublica: true };
 const semanal = { ...comun, _id: 'r1', nombre: 'Viernes', diaSemana: 'viernes', horaInicio: '23:00', horaFin: '00:30', activa: true };
 const unica = (_id: string, nombre: string, inicio: string, fin: string) => ({ ...comun, _id, nombre, sede: null, fechaInicio: new Date(inicio).toISOString(), fechaFin: new Date(fin).toISOString() });
-let datos: Record<string, object[]>;
+let datos: Record<string, object>;
 let rechazo: Error | null;
 const pedidos = () => (authFetch as jest.Mock).mock.calls.filter(([, o]) => o?.method).map(([url, o]) => [o.method, url, o.body]);
 
 beforeEach(() => {
   mockCrea = true;
   rechazo = null;
-  datos = { '/actividades': [], '/actividades-recurrentes': [], '/sedes': [{ _id: 's1', nombre: 'Club Morán', canchas: ['1'] }] };
+  datos = { '/afiliaciones/agenda': { semanales: [], eventos: [], sedes: [] }, '/actividades': [], '/actividades-recurrentes': [], '/sedes': [{ _id: 's1', nombre: 'Club Morán', canchas: ['1'] }] };
   (authFetch as jest.Mock).mockReset().mockImplementation(async (url: string, o?: { method?: string }) => {
     if (o?.method) { if (rechazo) throw rechazo; return {}; }
     return datos[url.split('?')[0]];
@@ -101,6 +101,18 @@ test('ordena, pausa, edita sin cambiar las fechas y elimina con confirmación', 
   expect(pedidos()).toHaveLength(2);
   fireEvent.click(within(dialogo).getByRole('button', { name: 'Eliminar' }));
   await waitFor(() => expect(pedidos()[2]?.slice(0, 2)).toEqual(['DELETE', '/actividades/u1']));
+});
+
+test('muestra lo de los afiliados sin poder tocarlo, y no repite lo propio', async () => {
+  const lod = { _id: 'm1', nombre: 'LoD Morán', tipo: 'lod', sede: { nombre: 'Club Morán' }, diaSemana: 'sabado', horaInicio: '19:30', horaFin: '21:30', de: 'Club Social Morán' };
+  datos['/afiliaciones/agenda'] = { semanales: [lod, { ...lod, _id: 'r1', nombre: 'Propia', de: null }], eventos: [], sedes: [] };
+  const { container } = montar();
+  const bloque = await screen.findByRole('region', { name: 'De tus afiliados' });
+  expect(within(bloque).getByText('Todos los sábados, 19:30 a 21:30')).toBeInTheDocument();
+  expect(within(bloque).getByText('De Club Social Morán · LoD · Club Morán')).toBeInTheDocument();
+  expect(within(bloque).queryByRole('button')).toBeNull();
+  expect(screen.queryByText('Propia')).toBeNull();
+  expect((await axe(container)).violations).toEqual([]);
 });
 
 test('sin permiso no pide nada', () => {
