@@ -35,6 +35,23 @@ it('marca lo que se pisa: cancha, equipo y árbitro', () => {
   expect(textos([fila(p('A', 'B'), 600)], 'AB', { jornada, ocupado: [otro] })).toEqual(['!A juega A vs X a las 10:00, fuera de esta jornada']);
 });
 
+it('avisa si en la sede hay una actividad a esa hora', () => {
+  const en = (dia: string, hora: string) => new Date(`2027-03-${dia}T${hora}:00`).toISOString();
+  const con = { ...ctx, actividades: [
+    { nombre: 'Sábado LoD', sede: 'M', fechaInicio: en('06', '19:30'), fechaFin: en('06', '21:00') },
+    { nombre: null, sede: 'L', fechaInicio: en('06', '23:00'), fechaFin: en('07', '00:30') },
+  ] };
+  const lod = ['“Sábado LoD” usa la sede de 19:30 a 21:00'];
+  const a = (minuto: number, lugar: number) => textos([fila(p('A', 'B'), minuto, lugar)], 'AB', con);
+  expect(a(1130, 1)).toEqual([]); // termina justo 19:30
+  expect(a(1140, 1)).toEqual(lod);
+  expect(a(1259, 1)).toEqual(lod);
+  expect(a(1260, 1)).toEqual([]);
+  expect(a(1170, 0)).toEqual([]);
+  expect(textos([fila(p('A', 'B'), 1170, 1), fila(p('A', 'C'), 1210, 1)], 'AB', con)).toEqual([...lod, 'A juega dos seguidos']);
+  expect(a(1450, 0)).toEqual(['Otra actividad usa la sede de 23:00 a 00:30']);
+});
+
 it('un equipo puede dividirse entre masculino y femenino, también en dos sedes', () => {
   const de = (categoria: string, local: string, visitante: string, extra: Partial<PartidoJornada> = {}) =>
     p(local, visitante, { _id: `${local}${visitante}${categoria}`, competencia: { _id: categoria, nombre: 'Liga', modalidad: 'Foam', categoria }, ...extra });

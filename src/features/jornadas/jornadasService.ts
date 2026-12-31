@@ -45,7 +45,9 @@ export type Jornada = {
   sinAvisar: number;
   avisadaEn: string | null;
 };
-export type DetalleJornada = { jornada: Jornada; programa: PartidoJornada[]; porJugar: PartidoJornada[]; hayMas: boolean; /** Otros partidos de ese día que pueden chocar. */ ocupado: PartidoJornada[] };
+/** `nombre` es null si está oculta y es de otra organización. */
+export type ActividadEnSede = { nombre: string | null; sede: string; fechaInicio: string; fechaFin: string };
+export type DetalleJornada = { jornada: Jornada; programa: PartidoJornada[]; porJugar: PartidoJornada[]; hayMas: boolean; /** Otros partidos de ese día que pueden chocar. */ ocupado: PartidoJornada[]; /** LoD, talleres y eventos en las mismas sedes. */ actividades?: ActividadEnSede[] };
 
 export type ResumenJornada = {
   _id: string;

@@ -1,5 +1,5 @@
 /** Cuentas del programa de una jornada: qué se pisa, cómo acomodarlo y cómo contarlo. Sin pantalla. */
-import type { DetalleJornada, Jornada, Lugar, PartidoJornada } from './jornadasService';
+import type { ActividadEnSede, DetalleJornada, Jornada, Lugar, PartidoJornada } from './jornadasService';
 import { diaPartido, fechaDePartido, fechaParaGuardar } from '../../shared/utils/fechaPartido';
 
 /** Un partido en el programa. `minuto` se cuenta desde las 00:00 del día de la jornada. */
@@ -60,10 +60,10 @@ const arbitraYJuega = (a: PartidoJornada, b: PartidoJornada) => a.arbitran.filte
 const incompatibles = (a: PartidoJornada, b: PartidoJornada) =>
   personasEnComun(a, b).length > 0 || (compartenGente(a, b) && (enComun(a, b).length > 0 || arbitraYJuega(a, b).length > 0 || arbitraYJuega(b, a).length > 0));
 
-type Contexto = { jornada: Pick<Jornada, 'minutosPorPartido' | 'lugares' | 'fechaInicio'>; ocupado: PartidoJornada[] };
+type Contexto = { jornada: Pick<Jornada, 'minutosPorPartido' | 'lugares' | 'fechaInicio'>; ocupado: PartidoJornada[]; actividades?: ActividadEnSede[] };
 
 /** Qué hay para revisar en cada partido. Lo grave no se puede jugar así; lo demás conviene mirarlo. */
-export function choquesDe(filas: Fila[], { jornada, ocupado }: Contexto): Map<string, Choque[]> {
+export function choquesDe(filas: Fila[], { jornada, ocupado, actividades = [] }: Contexto): Map<string, Choque[]> {
   const { minutosPorPartido: dura, lugares } = jornada;
   const dia = diaPartido(jornada.fechaInicio);
   const mapa = new Map<string, Choque[]>();
@@ -104,6 +104,11 @@ export function choquesDe(filas: Fila[], { jornada, ocupado }: Contexto): Map<st
     if (juntos && lejos) f.partido.arbitran.filter((e) => g.partido.arbitran.some((x) => x._id === e._id)).forEach((e) => s.arbitraDoble.add(e.nombre));
   };
   filas.forEach((f) => {
+    // No se sabe qué cancha usa la actividad: conviene mirarlo, pero puede entrar igual. Va primero: en la lista se lee un solo aviso.
+    actividades.filter((a) => a.sede === lugares[f.lugar]?.sede).forEach((a) => {
+      const [desde, hasta] = [a.fechaInicio, a.fechaFin].map((x) => Math.floor((+new Date(x) - medianoche(dia)) / 60000));
+      if (f.minuto < hasta && desde < f.minuto + dura) sumar(f, false, `${a.nombre ? `“${a.nombre}”` : 'Otra actividad'} usa la sede de ${horaDe(desde)} a ${horaDe(hasta)}`);
+    });
     const s = suaves();
     filas.forEach((g) => { if (f !== g) mirar(f, g, s); });
     const decir = (quienes: Set<string>, uno: string, varios: string) => { if (quienes.size) sumar(f, false, `${[...quienes].join(' y ')} ${quienes.size === 1 ? uno : varios}`); };
