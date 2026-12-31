@@ -220,6 +220,9 @@ export default function EstructuraSection(props: Props) {
 
   // ── Fase accordion ───────────────────────────────────────────────────────
   const [expandedFases, setExpandedFases] = useState<Record<string, boolean>>({});
+  // Desde Inicio se llega a una fase puntual (?fase=): se abre sola.
+  const fasePedida = searchParams.get('fase');
+  useEffect(() => { if (fasePedida) setExpandedFases(prev => ({ ...prev, [fasePedida]: true })); }, [fasePedida]);
   const toggleFase = (faseId: string) =>
     setExpandedFases(prev => ({ ...prev, [faseId]: !prev[faseId] }));
 

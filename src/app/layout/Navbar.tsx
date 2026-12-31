@@ -37,25 +37,26 @@ export default function Navbar() {
         { to: '/dashboard', label: 'Inicio', Icon: HomeIcon },
         ...(conCompetencias
           ? [
+              { to: '/jornadas', label: 'Jornadas', Icon: CalendarDaysIcon },
               { to: '/competencias', label: 'Competencias', Icon: TrophyIcon },
-              { to: '/partidos', label: 'Partidos', Icon: CalendarDaysIcon },
-              { to: '/notificaciones', label: 'Notificaciones', Icon: BellIcon, aviso: true, pendientes: sinLeer },
+              { to: '/notificaciones', label: 'Avisos', Icon: BellIcon, pendientes: sinLeer },
             ]
           : []),
       ]}
       secundarias={[
         {
           links: [
-            { to: '/organizacion', label: 'Organización', Icon: BuildingOffice2Icon },
-            ...(conCompetencias ? [{ to: '/jornadas', label: 'Jornadas', Icon: ClockIcon }] : []),
+            ...(conCompetencias ? [{ to: '/partidos', label: 'Partidos', Icon: ClockIcon }] : []),
             ...(conCompetencias ? [{ to: '/arbitros', label: 'Árbitros', Icon: FlagIcon }] : []),
-            ...(!permisos || permisos.creaCompetencias ? [{ to: '/actividades', label: 'Actividades', Icon: TicketIcon }] : []),
             ...(!permisos || permisos.esAdmin ? [{ to: '/sedes', label: 'Sedes', Icon: MapPinIcon }] : []),
+            { to: '/organizacion', label: 'Organización', Icon: BuildingOffice2Icon },
+            ...(!permisos || permisos.creaCompetencias ? [{ to: '/actividades', label: 'Actividades', Icon: TicketIcon }] : []),
             ...(conCompetencias ? [{ to: '/estadisticas', label: 'Estadísticas', Icon: ChartBarIcon }] : []),
-            { to: '/perfil', label: 'Perfil', Icon: UserCircleIcon },
+            { to: '/perfil', label: 'Mi perfil', Icon: UserCircleIcon },
           ],
         },
       ]}
+      conNombres
       autenticado={isAuthenticated}
       cuenta={user?.nombre || user?.email}
       onSalir={() => {

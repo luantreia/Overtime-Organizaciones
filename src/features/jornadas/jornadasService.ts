@@ -54,6 +54,9 @@ export type ResumenJornada = {
   fechaFin: string;
   lugar: string;
   partidos: number;
+  /** Sin contar los suspendidos ni los cancelados. */
+  enPie: number;
+  sinAvisar: number;
   jugados: number;
   sinPrincipal: number;
   categorias: { nombre: string; cantidad: number }[];

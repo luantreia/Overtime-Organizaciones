@@ -1,260 +1,110 @@
-import { useEffect, useState } from 'react';
-import { cuandoSeJuega, porMomento } from '../../partidos/utils/cuandoSeJuega';
-import AvisoNueva from '../../organizacion/components/AvisoNueva';
-import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../../app/providers/AuthContext';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
-import { PARTIDO_URL } from '../../../shared/utils/partidoUrl';
-import { listCompetenciasByOrganizacion, getCompetenciaDetalle, type BackendCompetencia } from '../../competencias/services/competenciasService';
-import { getPartidosPorCompetencia } from '../../partidos/services/partidoService';
-import { getSolicitudesEdicion } from '../../../shared/features/solicitudes/services/solicitudesEdicionService';
-import type { ISolicitudEdicion } from '../../../shared/features/solicitudes/types/solicitudesEdicion';
-import type { Partido } from '../../../types';
-import AtencionSection, { type HuecoDato, type PartidoPendiente } from '../sections/AtencionSection';
+import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
+import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import PedidosAfiliacion from '../../../shared/features/afiliaciones/PedidosAfiliacion';
+import { getSolicitudesEdicion } from '../../../shared/features/solicitudes/services/solicitudesEdicionService';
+import { PARTIDO_URL } from '../../../shared/utils/partidoUrl';
+import type { Partido } from '../../../types';
 import EdicionesRecibidas from '../../anfitrionas/EdicionesRecibidas';
+import { getCompetenciaDetalle, listCompetenciasByOrganizacion } from '../../competencias/services/competenciasService';
+import { BTN_SEC } from '../../jornadas/estilos';
+import { listarJornadas, type ListaJornadas, type ResumenJornada } from '../../jornadas/jornadasService';
+import AvisoNueva from '../../organizacion/components/AvisoNueva';
+import { ModalPartidoAdmin } from '../../partidos/components';
+import ModalCargarResultado from '../../partidos/components/modals/ModalCargarResultado';
+import { getPartidosPorCompetencia } from '../../partidos/services/partidoService';
+import ProgresoTemporadasSection from '../sections/ProgresoTemporadasSection';
+import QueSigueSection from '../sections/QueSigueSection';
 import ReclamosSection from '../sections/ReclamosSection';
-import ProximosPartidosSection from '../sections/ProximosPartidosSection';
-import ProgresoTemporadasSection, { type ProgresoTemporada } from '../sections/ProgresoTemporadasSection';
+import SinResultadoModal from '../sections/SinResultadoModal';
+import { progresoDe, queSigue, type DatosCompetencia } from '../utils/queSigue';
 
-const DashboardOrgPage = () => {
+type Todo = { datos: DatosCompetencia[]; jornadas: ListaJornadas | null; solicitudes: number; ahora: Date };
+const partidos = (n: number) => `${n} ${n === 1 ? 'partido' : 'partidos'}`;
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const hora = (fecha: string) => new Date(fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+const Hoy = ({ titulo, detalle, href, accion }: { titulo: string; detalle: string; href: string; accion: string }) => (
+  <section aria-label="Hoy se juega" className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-600 p-4 text-white [@media(max-height:700px)]:flex-nowrap [@media(max-height:700px)]:py-3">
+    <div className="min-w-0 flex-1 basis-52 [@media(max-height:700px)]:basis-0">
+      <p className="text-sm font-semibold">Hoy se juega</p>
+      <h2 className="line-clamp-2 break-words text-xl font-bold leading-tight [@media(max-height:700px)]:text-base">{titulo}</h2>
+      <p className="mt-1 text-sm">{detalle}</p>
+    </div>
+    <Link to={href} className="inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50 sm:flex-none [@media(max-height:700px)]:max-w-28 [@media(max-height:700px)]:whitespace-normal [@media(max-height:700px)]:text-center">{accion}</Link>
+  </section>
+);
+
+const Proximas = ({ jornadas }: { jornadas: ResumenJornada[] }) => (
+  <section aria-labelledby="titulo-proximas" className="hidden lg:block">
+    <h2 id="titulo-proximas" className="mb-2 text-base font-semibold text-slate-900">Próximas jornadas</h2>
+    {jornadas.length > 0 ? (
+      <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {jornadas.slice(0, 5).map((j) => (
+          <li key={j._id}>
+            <Link to={`/jornadas/${j._id}`} className="flex min-h-[4rem] items-center gap-3 px-3.5 py-2 hover:bg-slate-50">
+              <span className="w-20 shrink-0 text-xs font-semibold text-slate-600">{mayuscula(new Date(j.fechaInicio).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' }))}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-slate-900">{j.nombre}</span>
+                <span className="block truncate text-xs text-slate-600">{[partidos(j.partidos), j.lugar].filter(Boolean).join(' · ')}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    ) : <p className="rounded-xl border border-slate-200 bg-white px-4 py-5 text-sm text-slate-600">No hay ninguna armada.</p>}
+    <Link to="/jornadas" className={`${BTN_SEC} mt-3`}>{jornadas.length ? 'Ver jornadas' : 'Armar una jornada'}</Link>
+  </section>
+);
+
+/** Inicio: si hoy se juega, y qué hay para resolver. */
+export default function DashboardOrgPage() {
   const { organizacionSeleccionada } = useOrganizacion();
+  const { token } = useAuth();
+  const { addToast } = useToast();
   const permisos = organizacionSeleccionada?.permisos;
-  const [competencias, setCompetencias] = useState<BackendCompetencia[]>([]);
-  const [loadingCompetencias, setLoadingCompetencias] = useState(false);
-  const [loadingResumen, setLoadingResumen] = useState(false);
+  const organizacionId = organizacionSeleccionada?.id;
+  const [todo, setTodo] = useState<Todo | null>(null);
+  const [error, setError] = useState(false);
+  const [vuelta, setVuelta] = useState(0);
+  const [eligiendo, setEligiendo] = useState(false);
+  const [resultado, setResultado] = useState<Partido | null>(null);
+  const [estadisticas, setEstadisticas] = useState('');
+  const recargar = useCallback(() => setVuelta((n) => n + 1), []);
 
-  const [partidosPendientes, setPartidosPendientes] = useState<PartidoPendiente[]>([]);
-  const [partidosProximos, setPartidosProximos] = useState<Partido[]>([]);
-  const [sinFecha, setSinFecha] = useState(0);
-  const [huecos, setHuecos] = useState<HuecoDato[]>([]);
-  const [progresoTemporadas, setProgresoTemporadas] = useState<ProgresoTemporada[]>([]);
-  const [solicitudesPendientes, setSolicitudesPendientes] = useState<ISolicitudEdicion[]>([]);
-  const [solicitudesPendientesCount, setSolicitudesPendientesCount] = useState(0);
-  const [loadingSolicitudes, setLoadingSolicitudes] = useState(false);
-
-  // Competencias de la organización
+  useEffect(() => setTodo(null), [organizacionId]);
   useEffect(() => {
-    const orgId = organizacionSeleccionada?.id;
-    if (!orgId || !permisos || permisos.soloPartidos) {
-      setCompetencias([]);
-      return;
-    }
-    let cancelado = false;
-    const fetchData = async () => {
-      try {
-        setLoadingCompetencias(true);
-        const data = await listCompetenciasByOrganizacion(orgId);
-        if (!cancelado) setCompetencias(data.filter((c) => permisos.ve(c._id)));
-      } finally {
-        if (!cancelado) setLoadingCompetencias(false);
-      }
-    };
-    fetchData();
-    return () => {
-      cancelado = true;
-    };
-  }, [organizacionSeleccionada?.id, permisos]);
-
-  // Solicitudes pendientes de aprobar (independiente de las competencias, ver plan: no se filtra por org)
-  useEffect(() => {
-    if (!organizacionSeleccionada?.id) {
-      setSolicitudesPendientes([]);
-      setSolicitudesPendientesCount(0);
-      return;
-    }
-    let cancelado = false;
+    if (!organizacionId || !permisos || permisos.soloPartidos) return undefined;
+    let vigente = true;
     (async () => {
       try {
-        setLoadingSolicitudes(true);
-        const resp = await getSolicitudesEdicion({ scope: 'aprobables', estado: 'pendiente' });
-        if (!cancelado) {
-          setSolicitudesPendientes(resp.solicitudes);
-          setSolicitudesPendientesCount(resp.total ?? resp.solicitudes.length);
-        }
+        const [competencias, jornadas, solicitudes] = await Promise.all([
+          listCompetenciasByOrganizacion(organizacionId),
+          // Quien sólo mira no arma jornadas: sin ellas, el resto de la página sirve igual.
+          listarJornadas(organizacionId).catch(() => null),
+          getSolicitudesEdicion({ scope: 'aprobables', estado: 'pendiente' }).then((r) => r.total ?? r.solicitudes.length).catch(() => 0),
+        ]);
+        const datos = await Promise.all(competencias.filter((c) => permisos.ve(c._id)).map(async (competencia) => {
+          const [detalle, suyos] = await Promise.all([getCompetenciaDetalle(competencia._id), getPartidosPorCompetencia(competencia._id)]);
+          return { competencia, detalle, partidos: suyos, gestiona: permisos.gestiona(competencia._id) };
+        }));
+        if (!vigente) return;
+        setTodo({ datos, jornadas, solicitudes, ahora: new Date() });
+        setError(false);
       } catch {
-        if (!cancelado) {
-          setSolicitudesPendientes([]);
-          setSolicitudesPendientesCount(0);
-        }
-      } finally {
-        if (!cancelado) setLoadingSolicitudes(false);
+        if (vigente) setError(true);
       }
     })();
-    return () => {
-      cancelado = true;
-    };
-  }, [organizacionSeleccionada?.id]);
+    return () => { vigente = false; };
+  }, [organizacionId, permisos, vuelta]);
 
-  // Partidos pendientes/próximos + progreso de temporadas + huecos de datos, por competencia
-  useEffect(() => {
-    if (competencias.length === 0) {
-      setPartidosPendientes([]);
-      setPartidosProximos([]);
-      setSinFecha(0);
-      setHuecos([]);
-      setProgresoTemporadas([]);
-      return;
-    }
-    let cancelado = false;
-    (async () => {
-      try {
-        setLoadingResumen(true);
-        const ahora = new Date();
-        const en7dias = new Date(ahora.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const sigue = useMemo(() => todo && queSigue(todo), [todo]);
+  const progreso = useMemo(() => (todo ? progresoDe(todo.datos, todo.ahora) : []), [todo]);
 
-        const resultados = await Promise.all(
-          competencias.map(async (c) => {
-            const [detalle, partidos] = await Promise.all([
-              getCompetenciaDetalle(c._id),
-              getPartidosPorCompetencia(c._id),
-            ]);
-            return { competencia: c, detalle, partidos };
-          })
-        );
-
-        if (cancelado) return;
-
-        const pendientes: PartidoPendiente[] = [];
-        const proximos: Partido[] = [];
-        let porProgramar = 0;
-        const huecosAcumulados: HuecoDato[] = [];
-        const progresoAcumulado: ProgresoTemporada[] = [];
-
-        for (const { competencia, detalle, partidos } of resultados) {
-          for (const p of partidos) {
-            if (p.estado !== 'programado' && p.estado !== 'en_juego' && p.estado !== 'suspendido') continue;
-            // Su fecha es provisoria: ni está por venir ni está atrasado. Sin rivales definidos (una final), todavía no toca.
-            if (p.fechaAConfirmar) {
-              if (p.equipoLocal && p.equipoVisitante) porProgramar += 1;
-              continue;
-            }
-            const fechaPartido = cuandoSeJuega(p);
-            if (!fechaPartido) continue;
-            // Sin hora cargada, recién está pendiente cuando terminó el día.
-            const vence = p.hora ? fechaPartido : new Date(fechaPartido.getTime() + 24 * 60 * 60 * 1000);
-            if (vence < ahora) pendientes.push({ ...p, competenciaId: competencia._id });
-            else if (fechaPartido <= en7dias) proximos.push(p);
-          }
-
-          const temporadas = detalle.temporadas ?? [];
-          const nombreCompetencia = competencia.nombre ?? 'Competencia';
-
-          if (temporadas.length === 0) {
-            huecosAcumulados.push({
-              id: `comp-sin-temporada-${competencia._id}`,
-              texto: `"${nombreCompetencia}" no tiene ninguna temporada creada`,
-              href: `/competencias/${competencia._id}`,
-            });
-          }
-
-          for (const t of temporadas) {
-            // La fecha de fin es optativa: sólo hace falta si ya se juega y nadie salió campeón.
-            if (!t.fechaFin && t.estado === 'en_curso' && !t.ganador) {
-              huecosAcumulados.push({
-                id: `temp-sin-fin-${t._id}`,
-                texto: `Temporada "${t.nombre}" (${nombreCompetencia}) no tiene fecha de fin`,
-                href: `/competencias/${competencia._id}`,
-              });
-            }
-
-            const inicio = t.fechaInicio ? new Date(t.fechaInicio) : null;
-            const fin = t.fechaFin ? new Date(t.fechaFin) : null;
-            const vigentePorFecha = !!(inicio && fin && ahora >= inicio && ahora <= fin);
-            const noHaCerrado = !fin || fin >= ahora;
-
-            if (vigentePorFecha && t.estado !== 'en_curso') {
-              huecosAcumulados.push({
-                id: `temp-desactualizada-${t._id}`,
-                texto: `Temporada "${t.nombre}" (${nombreCompetencia}) está dentro de sus fechas pero figura como "${t.estado ?? 'sin estado'}"`,
-                href: `/competencias/${competencia._id}`,
-              });
-            }
-
-            if (noHaCerrado) {
-              // Unos playoffs vacíos son lo normal hasta que termine la fase que los llena.
-              const seLlenanSolas = new Set((t.fases ?? []).filter((f) => f.estado !== 'finalizada')
-                .flatMap((f) => [f.configuracion?.progresion?.destinoGanadores, f.configuracion?.progresion?.destinoPerdedores]).filter(Boolean).map(String));
-              for (const f of t.fases ?? []) {
-                if ((f.participaciones ?? []).length === 0 && !seLlenanSolas.has(f._id)) {
-                  huecosAcumulados.push({
-                    id: `fase-sin-equipos-${f._id}`,
-                    texto: `Fase "${f.nombre ?? 'sin nombre'}" de "${t.nombre}" (${nombreCompetencia}) no tiene equipos inscriptos`,
-                    href: `/competencias/${competencia._id}`,
-                  });
-                }
-              }
-            }
-
-            if (vigentePorFecha || t.estado === 'en_curso') {
-              const fasesDeTemporada = t.fases ?? [];
-              const faseIds = new Set(fasesDeTemporada.map((f) => f._id));
-              const partidosDeTemporada = partidos.filter((p) => p.faseId && faseIds.has(p.faseId));
-              const jugados = partidosDeTemporada.filter((p) => p.estado === 'finalizado').length;
-
-              const fasesProgreso = fasesDeTemporada
-                .slice()
-                .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
-                .map((f) => {
-                  const partidosDeFase = partidos.filter((p) => p.faseId === f._id);
-                  return {
-                    id: f._id,
-                    nombre: f.nombre || 'Fase',
-                    estado: f.estado,
-                    equipos: (f.participaciones ?? []).length,
-                    partidosJugados: partidosDeFase.filter((p) => p.estado === 'finalizado').length,
-                    partidosTotal: partidosDeFase.length,
-                  };
-                });
-
-              progresoAcumulado.push({
-                id: t._id,
-                competenciaId: competencia._id,
-                competenciaNombre: nombreCompetencia,
-                temporadaNombre: t.nombre,
-                equipos: (t.participaciones ?? []).length,
-                partidosJugados: jugados,
-                partidosTotal: partidosDeTemporada.length,
-                fechaInicio: t.fechaInicio,
-                fechaFin: t.fechaFin,
-                fases: fasesProgreso,
-              });
-            }
-          }
-        }
-
-        // Priorizar las temporadas más atrasadas (tiempo transcurrido vs. partidos jugados)
-        const calcularAtraso = (t: ProgresoTemporada) => {
-          if (!t.fechaInicio || !t.fechaFin) return 0;
-          const inicio = new Date(t.fechaInicio).getTime();
-          const fin = new Date(t.fechaFin).getTime();
-          if (Number.isNaN(inicio) || Number.isNaN(fin) || fin <= inicio) return 0;
-          const elapsedPct = Math.min(100, Math.max(0, ((ahora.getTime() - inicio) / (fin - inicio)) * 100));
-          const completionPct = t.partidosTotal > 0 ? (t.partidosJugados / t.partidosTotal) * 100 : 0;
-          return elapsedPct - completionPct;
-        };
-        progresoAcumulado.sort((a, b) => calcularAtraso(b) - calcularAtraso(a));
-
-        pendientes.sort(porMomento);
-        proximos.sort(porMomento);
-
-        setPartidosPendientes(pendientes);
-        setPartidosProximos(proximos);
-        setSinFecha(porProgramar);
-        setHuecos(huecosAcumulados);
-        setProgresoTemporadas(progresoAcumulado);
-      } finally {
-        if (!cancelado) setLoadingResumen(false);
-      }
-    })();
-    return () => {
-      cancelado = true;
-    };
-  }, [competencias]);
-
-  if (!organizacionSeleccionada || !permisos) {
-    return <SinOrganizacion />;
-  }
+  if (!organizacionSeleccionada || !permisos) return <SinOrganizacion />;
 
   if (permisos.soloPartidos) {
     return (
@@ -270,91 +120,73 @@ const DashboardOrgPage = () => {
     );
   }
 
+  const cargarResultados = () => {
+    if (sigue?.sinResultado.length === 1) setResultado(sigue.sinResultado[0]);
+    else setEligiendo(true);
+  };
+
   return (
-    <div className="space-y-10">
-      <header className="flex items-center gap-4">
-        {organizacionSeleccionada.logoUrl && (
-          <img
-            src={organizacionSeleccionada.logoUrl}
-            alt={organizacionSeleccionada.nombre}
-            className="h-16 w-16 rounded-xl object-contain bg-white border border-slate-200 p-1 shadow-sm"
-          />
-        )}
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-slate-900">{organizacionSeleccionada.nombre}</h1>
-          <p className="text-sm text-slate-500">Resumen y accesos directos</p>
-        </div>
-      </header>
+    <div className="-my-3 space-y-3 sm:space-y-4 lg:-my-4 lg:space-y-3">
+      <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">{mayuscula(new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }))}</h1>
 
       {permisos.esAdmin ? <AvisoNueva organizacion={organizacionSeleccionada} enlace /> : null}
-
       <ReclamosSection organizacionId={organizacionSeleccionada.id} />
-
-      {permisos?.esAdmin ? <PedidosAfiliacion tipo="organizacion" entidadId={organizacionSeleccionada.id} /> : null}
-
+      {permisos.esAdmin ? <PedidosAfiliacion tipo="organizacion" entidadId={organizacionSeleccionada.id} /> : null}
       <EdicionesRecibidas organizacionId={organizacionSeleccionada.id} />
 
-      <AtencionSection
-        loading={loadingResumen || loadingSolicitudes}
-        partidosPendientes={partidosPendientes}
-        solicitudesPendientes={solicitudesPendientes}
-        solicitudesPendientesCount={solicitudesPendientesCount}
-        huecos={huecos}
-        sinFecha={sinFecha}
-      />
-
-      <ProximosPartidosSection loading={loadingResumen} partidos={partidosProximos} />
-
-      <ProgresoTemporadasSection loading={loadingResumen} temporadas={progresoTemporadas} />
-
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">Mis competencias</h2>
-          <Link to="/competencias" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
-            Ver todas →
-          </Link>
+      {error && (
+        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          No pudimos cargar lo pendiente. <button type="button" onClick={recargar} className="font-semibold underline">Reintentar</button>
+        </p>
+      )}
+      {!sigue && !error && (
+        <div role="status" className="space-y-3">
+          <span className="sr-only">Cargando lo pendiente…</span>
+          <div className="h-32 animate-pulse rounded-xl bg-slate-200" />
+          <div className="h-80 animate-pulse rounded-xl bg-slate-200" />
         </div>
-        {loadingCompetencias ? (
-          <p className="text-sm text-slate-500">Cargando…</p>
-        ) : competencias.length === 0 && !permisos.creaCompetencias ? (
-          <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-600">No hay competencias para mostrar.</p>
-        ) : competencias.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-600">
-            <p className="font-semibold text-slate-900">Todavía no creaste ninguna competencia</p>
-            <p className="mt-1">Es tu liga o torneo. Te guiamos paso a paso: cuándo, cómo se juega y qué equipos.</p>
-            <Link to="/competencias/nueva" className="mt-3 inline-flex rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Crear mi primera competencia</Link>
+      )}
+      {sigue && todo && (todo.datos.length === 0 && permisos.creaCompetencias ? (
+        <section className="rounded-xl border border-slate-200 bg-white px-4 py-6 text-sm text-slate-600">
+          <h2 className="text-base font-semibold text-slate-900">Todavía no creaste ninguna competencia</h2>
+          <p className="mt-1">Es tu liga o torneo. Te guiamos paso a paso: cuándo, cómo se juega y qué equipos.</p>
+          <Link to="/competencias/nueva" className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Crear mi primera competencia</Link>
+        </section>
+      ) : (
+        <>
+          {sigue.hoy.map((j) => (
+            <Hoy key={j._id} titulo={j.nombre} detalle={`${partidos(j.enPie)} desde las ${hora(j.fechaInicio)}${j.lugar ? `, en ${j.lugar}` : ''}`} href={`/jornadas/${j._id}`} accion="Abrir la jornada" />
+          ))}
+          {sigue.sueltosHoy > 0 && <Hoy titulo={partidos(sigue.sueltosHoy)} detalle="No son parte de una jornada" href="/partidos" accion="Ver partidos" />}
+          <div className={`grid items-start gap-6 ${todo.jornadas ? 'lg:grid-cols-[3fr_2fr]' : ''}`}>
+            <QueSigueSection pasos={sigue.pasos} onResultados={cargarResultados} />
+            {todo.jornadas && <Proximas jornadas={sigue.proximas} />}
           </div>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {competencias.slice(0, 4).map((c) => (
-              <Link
-                key={c._id}
-                to={`/competencias/${c._id}`}
-                className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-card transition hover:border-brand-300 hover:shadow-md"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-slate-900 group-hover:text-brand-600 transition-colors">
-                    {c.nombre ?? 'Competencia'}
-                  </h3>
-                  <span className="text-xl group-hover:translate-x-1 transition-transform">→</span>
-                </div>
-                <div className="mt-2 text-sm text-slate-600">
-                  <p><span className="text-muted">Modalidad:</span> {c.modalidad ?? '—'}</p>
-                  <p><span className="text-muted">Categoría:</span> {c.categoria ?? '—'}</p>
-                  <p><span className="text-muted">Estado:</span> <span className="capitalize">{c.estado?.replace('_', ' ') ?? '—'}</span></p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-        {competencias.length > 4 && (
-          <p className="text-sm text-slate-500">
-            Y {competencias.length - 4} más — <Link to="/competencias" className="font-semibold text-brand-600 hover:text-brand-700">buscalas en Competencias</Link>.
-          </p>
-        )}
-      </section>
+          {progreso.length > 0 && (
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-slate-700">Cómo van las ligas ({progreso.length})</summary>
+              <ProgresoTemporadasSection loading={false} temporadas={progreso} />
+            </details>
+          )}
+        </>
+      ))}
+
+      {eligiendo && sigue && <SinResultadoModal partidos={sigue.sinResultado} onCerrar={() => setEligiendo(false)} onElegir={(p) => { setEligiendo(false); setResultado(p); }} />}
+      {resultado && (
+        <ModalCargarResultado
+          partido={resultado}
+          onClose={() => setResultado(null)}
+          onEstadisticas={() => { setEstadisticas(resultado.id); setResultado(null); }}
+          onGuardado={() => { setResultado(null); addToast({ type: 'success', title: 'Resultado guardado' }); recargar(); }}
+        />
+      )}
+      {estadisticas && (
+        <ModalPartidoAdmin
+          partidoId={estadisticas} token={token ?? ''}
+          onClose={() => { setEstadisticas(''); recargar(); }}
+          onPartidoEliminado={() => { setEstadisticas(''); recargar(); }}
+        />
+      )}
     </div>
   );
-};
-
-export default DashboardOrgPage;
+}
