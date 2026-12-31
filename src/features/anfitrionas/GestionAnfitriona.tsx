@@ -90,7 +90,7 @@ export default function GestionAnfitriona({ temporadaId }: { temporadaId: string
                 <button type="submit" disabled={!elegida || enviando} className={`${BTN} bg-brand-600 text-white hover:bg-brand-700`}>Nombrar</button>
               </form>
             ) : !nombradas.length ? (
-              <p>Para nombrar una, primero tiene que estar afiliada a la organización. <Link to="/organizacion" className="font-semibold text-brand-700 underline">Ver afiliaciones</Link></p>
+              <p>Para nombrar una, primero tiene que estar afiliada a la organización. <Link to="/organizacion?ver=afiliaciones" className="font-semibold text-brand-700 underline">Ver afiliaciones</Link></p>
             ) : null}
           </div>
         </Overlay>

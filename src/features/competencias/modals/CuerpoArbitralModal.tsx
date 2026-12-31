@@ -201,7 +201,7 @@ export default function CuerpoArbitralModal({ isOpen, onClose, partido, partidos
           <>
             {personas.length === 0 ? (
               <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                Todavía no hay nadie en el staff. <Link to="/organizacion" className="font-semibold underline">Sumá a tus árbitros</Link> y después elegilos acá.
+                Todavía no hay nadie en el staff. <Link to="/organizacion?ver=staff" className="font-semibold underline">Sumá a tus árbitros</Link> y después elegilos acá.
               </p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">

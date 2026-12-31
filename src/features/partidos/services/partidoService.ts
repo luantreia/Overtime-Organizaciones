@@ -66,7 +66,7 @@ type PartidoUpdatePayload = {
   competencia?: string | BackendCompetencia;
   etapa?: string;
   /** «Fecha 2» de su competencia. */
-  jornada?: string;
+  jornada?: string | null;
   posicionBracket?: number;
   videoUrl?: string;
 };

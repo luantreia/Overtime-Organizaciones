@@ -4,7 +4,8 @@ import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import { listCompetenciasByOrganizacion, BackendCompetencia } from '../../competencias/services/competenciasService';
 import { getPartidosPorCompetencia } from '../../partidos/services/partidoService';
 import type { Partido } from '../../../types';
-// Removed charts per request
+import { ETAPA_LABELS } from '../../competencias/components/derivarRondas';
+import { SELECTOR } from '../../jornadas/estilos';
 import { TopPartidosDiferencia } from '../components/TopPartidosDiferencia';
 import { TablaStandings } from '../components/TablaStandings';
 
@@ -71,60 +72,27 @@ const EstadisticasOrgPage = () => {
   }
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-slate-900">Estadísticas</h1>
-        <p className="text-sm text-slate-500">
-          Analizá los resultados y el rendimiento de las competencias de {organizacionSeleccionada?.nombre}
-        </p>
-      </header>
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-        <div className="grid gap-4 md:grid-cols-4 items-end">
-          <div className="md:col-span-2">
-            <label htmlFor="estadisticasorgpage-competencia" className="mb-1 block text-xs font-medium text-slate-600">Competencia</label>
-            <select id="estadisticasorgpage-competencia"
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
-              value={competenciaId}
-              onChange={(e) => setCompetenciaId(e.target.value)}
-            >
-              {competencias.map((c) => (
-                <option key={c._id} value={c._id}>{c.nombre ?? 'Competencia'}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="estadisticasorgpage-fase-etapa" className="mb-1 block text-xs font-medium text-slate-600">Fase / Etapa</label>
-            <select id="estadisticasorgpage-fase-etapa"
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
-              value={fase}
-              onChange={(e) => setFase(e.target.value)}
-            >
-              <option value="">Todas las fases</option>
-              {fasesDisponibles.map((f) => (
-                <option key={f} value={f}>{f}</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex">
-            <button 
-              type="button" 
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition shadow-sm"
-              onClick={()=>{ setFase(''); }}
-            >
-              Limpiar fase
-            </button>
-          </div>
-        </div>
-      </section>
+    <div className="-my-3 space-y-3 sm:-my-4">
+      <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">Estadísticas</h1>
+      <div className="flex gap-2">
+        <select aria-label="Competencia" className={`${SELECTOR} min-w-0 flex-1`} value={competenciaId} onChange={(e) => { setCompetenciaId(e.target.value); setFase(''); }}>
+          {competencias.map((c) => <option key={c._id} value={c._id}>{c.nombre ?? 'Competencia'}</option>)}
+        </select>
+        {fasesDisponibles.length > 0 && (
+          <select aria-label="Etapa" className={`${SELECTOR} min-w-0 flex-1`} value={fase} onChange={(e) => setFase(e.target.value)}>
+            <option value="">Todas las etapas</option>
+            {fasesDisponibles.map((f) => <option key={f} value={f}>{ETAPA_LABELS[f] ?? f}</option>)}
+          </select>
+        )}
+      </div>
 
       <section className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-        <TopPartidosDiferencia partidos={partidosFiltrados} />
         <TablaStandings
           partidos={partidosFiltrados}
           competenciaNombre={competencias.find((c) => c._id === competenciaId)?.nombre}
           organizacionNombre={organizacionSeleccionada?.nombre}
         />
+        <TopPartidosDiferencia partidos={partidosFiltrados} top={5} />
       </section>
     </div>
   );

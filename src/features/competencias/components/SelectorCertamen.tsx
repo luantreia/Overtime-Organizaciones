@@ -45,10 +45,9 @@ export default function SelectorCertamen({ competenciaId, organizacionId, actual
   const sinCambios = elegida === (actual?._id ?? '') || (elegida === NUEVA && !nombre.trim());
   const campo = 'min-h-[2.75rem] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900';
   return (
-    <form onSubmit={guardar} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-      <h2 className="text-lg font-semibold text-slate-900">¿Es una categoría de algo más grande?</h2>
-      <p className="mt-1 text-sm text-slate-600">Por ejemplo, el Torneo Nacional tiene Foam Masculino, Cloth Mixto y otras. Las que elijas juntar se muestran como una sola competencia.</p>
-      <div className="mt-4 grid items-end gap-3 md:grid-cols-3">
+    <form onSubmit={guardar} className="pb-4">
+      <p className="text-sm text-slate-600">Por ejemplo, el Torneo Nacional tiene Foam Masculino, Cloth Mixto y otras. Las que elijas juntar se muestran como una sola competencia.</p>
+      <div className="mt-3 grid items-end gap-3 md:grid-cols-3">
         <div>
           <label htmlFor="certamen" className="mb-1 block text-xs font-medium text-slate-600">Pertenece a</label>
           <select id="certamen" className={campo} value={elegida} onChange={(e) => setElegida(e.target.value)}>

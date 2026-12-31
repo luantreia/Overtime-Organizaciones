@@ -64,7 +64,7 @@ it('el aviso aparece sólo en las nuevas, y quien avala sabe lo que acepta', () 
   const { container, rerender } = render(<MemoryRouter><AvisoNueva organizacion={org} /></MemoryRouter>);
   expect(container).toBeEmptyDOMElement();
   rerender(<MemoryRouter><AvisoNueva organizacion={{ ...org, nueva: true }} enlace /></MemoryRouter>);
-  expect(screen.getByRole('link', { name: 'Afiliarme' })).toHaveAttribute('href', '/organizacion');
+  expect(screen.getByRole('link', { name: 'Afiliarme' })).toHaveAttribute('href', '/organizacion?ver=afiliaciones');
   rerender(<MemoryRouter><AvisoNueva organizacion={{ ...org, nueva: true, oculta: true }} /></MemoryRouter>);
   expect(screen.getByText(/no aparece en los listados/)).toBeInTheDocument();
   const pedido = { _id: 'p', lado: 'organizacion' as const, otro: { _id: 'x', nombre: 'Club Sur', imagen: null, tipo: 'organizacion' as const }, desde: '', vence: '' };

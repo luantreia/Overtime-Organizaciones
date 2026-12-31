@@ -47,7 +47,7 @@ export function queSigue({ datos, jornadas, solicitudes, ahora }: Entrada) {
   [...hoy, ...proximas].forEach((j) => {
     if (j.sinAvisar) pasos.push({ id: `avisar-${j._id}`, titulo: plural(j.sinAvisar, 'cambio sin avisar', 'cambios sin avisar'), detalle: diaDe(j), accion: 'Avisar', href: `/jornadas/${j._id}` });
   });
-  if (solicitudes) pasos.push({ id: 'solicitudes', titulo: plural(solicitudes, 'solicitud por responder', 'solicitudes por responder'), accion: 'Responder', href: '/notificaciones' });
+  if (solicitudes) pasos.push({ id: 'solicitudes', titulo: plural(solicitudes, 'solicitud por responder', 'solicitudes por responder'), accion: 'Responder', href: '/notificaciones?ver=solicitudes' });
   [...hoy, ...proximas].forEach((j) => {
     if (+new Date(j.fechaInicio) - +ahora > ANTICIPO) return;
     if (j.sinPrincipal) pasos.push({ id: `arbitros-${j._id}`, titulo: plural(j.sinPrincipal, 'partido sin árbitro', 'partidos sin árbitro'), detalle: diaDe(j), accion: 'Asignar', href: `/jornadas/${j._id}` });

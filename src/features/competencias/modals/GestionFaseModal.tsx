@@ -2064,6 +2064,7 @@ export default function GestionParticipantesFaseModal({
       <ModalInformacionPartido
         partidoId={partidoInfoId}
         isOpen={infoModalAbierto}
+        puedeEditar={!!esAdmin}
         onClose={async () => {
           setInfoModalAbierto(false);
           setPartidoInfoId(null);

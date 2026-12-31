@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { DataTable } from 'overtime-kit';
+import { Tabs } from 'overtime-kit';
+import { useFiltrosURL } from '../../shared/hooks/useFiltrosURL';
+import { BTN_PRI, BTN_SEC } from '../jornadas/estilos';
 import ModalBase from '../../shared/components/ModalBase/ModalBase';
 import SinOrganizacion from '../../shared/components/SinOrganizacion/SinOrganizacion';
 import { useToast } from '../../shared/components/Toast/ToastProvider';
@@ -12,9 +14,7 @@ import CuerpoArbitralModal from '../competencias/modals/CuerpoArbitralModal';
 import GestionPlanillerosModal from '../competencias/modals/GestionPlanillerosModal';
 import { getArbitros, responderPostulacion, type PaginaArbitros, type PartidoPorCubrir } from './arbitrosService';
 
-const BTN_PRI = 'inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50';
-const BTN_SEC = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
-const TARJETA = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-6';
+const TARJETA = 'rounded-xl border border-slate-200 bg-white px-4';
 
 const titulo = (p: PartidoPorCubrir) => `${p.local ?? 'Por definir'} vs ${p.visitante ?? 'Por definir'}`;
 const tienePrincipal = (p: PartidoPorCubrir) => p.personas.some((x) => x.rol === 'arbitro') || p.equipos.some((e) => e.principal);
@@ -33,6 +33,8 @@ const ArbitrosPage = () => {
   const organizacionId = organizacionSeleccionada?.id;
   const [datos, setDatos] = useState<PaginaArbitros | null>(null);
   const [error, setError] = useState('');
+  const url = useFiltrosURL<'ver'>();
+  const verPersonas = url.get('ver') === 'personas';
   const [soloFaltan, setSoloFaltan] = useState(true);
   const [eligiendo, setEligiendo] = useState<PartidoPorCubrir | null>(null);
   const [accesos, setAccesos] = useState<PartidoPorCubrir | null>(null);
@@ -73,12 +75,9 @@ const ArbitrosPage = () => {
   const visibles = soloFaltan ? faltan : datos?.partidos ?? [];
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Árbitros</h1>
-          <p className="text-sm text-slate-600">Quiénes pueden arbitrar y qué partidos falta cubrir.</p>
-        </div>
+    <div className="-my-3 space-y-3 sm:-my-4">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">Árbitros</h1>
         {datos?.puedeSumar && <button type="button" className={BTN_PRI} onClick={() => setInvitando(true)}>Invitar</button>}
       </header>
 
@@ -92,9 +91,9 @@ const ArbitrosPage = () => {
       {datos && (
         <>
           {datos.postulaciones.length > 0 && (
-            <section className={TARJETA} aria-labelledby="titulo-postulaciones">
-              <h2 id="titulo-postulaciones" className="text-lg font-semibold text-slate-900">Se ofrecieron para arbitrar</h2>
-              <ul className="mt-2 divide-y divide-slate-100">
+            <section className={`${TARJETA} pt-3`} aria-labelledby="titulo-postulaciones">
+              <h2 id="titulo-postulaciones" className="text-base font-semibold text-slate-900">Se ofrecieron para arbitrar</h2>
+              <ul className="divide-y divide-slate-100">
                 {datos.postulaciones.map((p) => (
                   <li key={p.miembroId} className="flex flex-wrap items-center justify-between gap-2 py-3">
                     <p className="text-sm font-semibold text-slate-900">
@@ -110,9 +109,14 @@ const ArbitrosPage = () => {
             </section>
           )}
 
-          <section className={TARJETA} aria-labelledby="titulo-partidos">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="titulo-partidos" className="text-lg font-semibold text-slate-900">Próximos partidos</h2>
+          <Tabs
+            aria-label="Qué ver de los árbitros" variante="segmentado" fullWidth value={verPersonas ? 'personas' : 'partidos'} className="[&>button]:min-h-11"
+            onChange={(v) => url.set({ ver: v === 'personas' ? v : null })}
+            items={[{ id: 'partidos', label: `Por cubrir (${faltan.length})` }, { id: 'personas', label: `Árbitros (${datos.personas.length})` }]}
+          />
+
+          {!verPersonas && <section aria-label="Próximos partidos">
+            <div>
               {datos.partidos.length > 0 && (
                 <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700">
                   <input type="checkbox" className="h-5 w-5 rounded border-slate-300" checked={soloFaltan} onChange={(e) => setSoloFaltan(e.target.checked)} />
@@ -123,12 +127,12 @@ const ArbitrosPage = () => {
             {visibles.length === 0 ? (
               <p className="py-4 text-sm text-slate-600">{datos.partidos.length ? 'Todos los partidos tienen árbitros.' : 'No hay partidos con fecha por jugar.'}</p>
             ) : (
-              <ul className="mt-2 divide-y divide-slate-100">
+              <ul className={`${TARJETA} divide-y divide-slate-200`}>
                 {visibles.map((p) => (
-                  <li key={p._id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0 space-y-1 text-sm">
+                  <li key={p._id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0 text-sm">
                       <p className="break-words font-semibold text-slate-900">{titulo(p)}</p>
-                      <p className="text-slate-600">{[formatFechaPartido(p.fecha), p.sede, p.cancha, p.competencia].filter(Boolean).join(' · ')}</p>
+                      <p className="text-xs text-slate-600">{[formatFechaPartido(p.fecha), p.sede, p.cancha, p.competencia].filter(Boolean).join(' · ')}</p>
                       {p.personas.length > 0 && <p className="text-slate-700">{p.personas.map((x) => `${x.puesto}: ${x.nombre}`).join(' · ')}</p>}
                       {p.equipos.map((e) => (
                         <p key={e.nombre} className={e.anotados < e.pide ? 'font-medium text-amber-800' : 'text-slate-700'}>
@@ -138,7 +142,7 @@ const ArbitrosPage = () => {
                       {!tienePrincipal(p) && <p className="font-medium text-amber-800">Sin árbitro principal</p>}
                       {p.avisos.map((a) => <p key={a} className="font-medium text-rose-700">{a}</p>)}
                     </div>
-                    <button type="button" className={`${BTN_SEC} shrink-0`} aria-label={`Elegir árbitros de ${titulo(p)}`} onClick={() => setEligiendo(p)}>Elegir árbitros</button>
+                    <button type="button" className={`${BTN_SEC} shrink-0`} aria-label={`Elegir árbitros de ${titulo(p)}`} onClick={() => setEligiendo(p)}>Elegir</button>
                   </li>
                 ))}
               </ul>
@@ -149,30 +153,23 @@ const ArbitrosPage = () => {
                 Hay {datos.sinFecha} {datos.sinFecha === 1 ? 'partido sin fecha' : 'partidos sin fecha'}. <Link to="/jornadas" className="font-semibold text-brand-700 underline">Armar una jornada</Link>
               </p>
             )}
-          </section>
+          </section>}
 
-          <section className={TARJETA} aria-labelledby="titulo-cuerpo">
-            <h2 id="titulo-cuerpo" className="text-lg font-semibold text-slate-900">Tus árbitros y planilleros</h2>
-            <p className="mb-3 text-sm text-slate-600">
-              De acá salen los nombres al elegir los árbitros de un partido, junto con el resto del staff.
-              {datos.puedeSumar && <> Los roles se cambian en <Link to="/organizacion" className="font-semibold text-brand-700 underline">Organización</Link>.</>}
-            </p>
-            <DataTable
-              caption="Árbitros y planilleros"
-              data={datos.personas}
-              rowKey={(p) => p.miembroId}
-              pageSize={0}
-              mobile="scroll"
-              empty="Todavía no hay nadie. Invitá a tus árbitros, o pediles que se ofrezcan desde Overtime Manager, en «Árbitros»."
-              columns={[
-                { id: 'nombre', header: 'Nombre', cell: (p) => p.nombre },
-                { id: 'roles', header: 'Rol', cell: (p) => p.roles.map((r) => nombreDeRol('organizacion', r)).join(', ') },
-                { id: 'proximos', header: 'Por jugar', align: 'right', cell: (p) => p.proximos },
-                { id: 'dirigidos', header: 'Dirigió', align: 'right', cell: (p) => p.dirigidos },
-                { id: 'mesa', header: 'En la mesa', align: 'right', cell: (p) => p.enMesa },
-              ]}
-            />
-          </section>
+          {verPersonas && (
+            <section aria-label="Tus árbitros y planilleros">
+              {datos.personas.length ? (
+                <ul className={`${TARJETA} divide-y divide-slate-200`}>
+                  {datos.personas.map((p) => (
+                    <li key={p.miembroId} className="flex min-h-14 items-center justify-between gap-3 py-2">
+                      <p className="min-w-0 break-words text-sm font-semibold text-slate-900">{p.nombre}<span className="block text-xs font-normal text-slate-600">{p.roles.map((r) => nombreDeRol('organizacion', r)).join(', ')}</span></p>
+                      <p className="shrink-0 text-right text-sm text-slate-900">{p.proximos} por jugar<span className="block text-xs text-slate-600">dirigió {p.dirigidos}{p.enMesa > 0 && ` · ${p.enMesa} en la mesa`}</span></p>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-600">Todavía no hay nadie. Invitá a tus árbitros, o pediles que se ofrezcan desde Overtime Manager, en «Árbitros».</p>}
+              {datos.puedeSumar && <Link to="/organizacion?ver=staff" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline">Cambiar roles</Link>}
+            </section>
+          )}
         </>
       )}
 

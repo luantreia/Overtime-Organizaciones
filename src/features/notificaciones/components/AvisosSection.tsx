@@ -27,9 +27,9 @@ export default function AvisosSection() {
   };
 
   return (
-    <section className="mb-8 space-y-3" aria-labelledby="avisos">
+    <section className="space-y-2" aria-labelledby="avisos">
       <div className="flex items-center justify-between gap-3">
-        <h1 id="avisos" className="text-2xl font-semibold text-slate-900">Avisos</h1>
+        <h1 id="avisos" className="text-xl font-semibold text-slate-900">Avisos</h1>
         {avisos.some((a) => !a.leida) && (
           <button
             type="button"
@@ -52,7 +52,7 @@ export default function AvisosSection() {
         <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {avisos.map((a) => (
             <li key={a._id}>
-              <button type="button" onClick={() => abrir(a)} className={`block w-full px-4 py-3 text-left hover:bg-slate-50 ${a.leida ? '' : 'bg-brand-50'}`}>
+              <button type="button" onClick={() => abrir(a)} className={`block w-full px-4 py-2 text-left hover:bg-slate-50 ${a.leida ? '' : 'bg-brand-50'}`}>
                 <span className="block text-sm font-semibold text-slate-900">{!a.leida && <span className="sr-only">Sin leer. </span>}{a.titulo}</span>
                 {a.mensaje && <span className="block break-words text-sm text-slate-600">{a.mensaje}</span>}
                 <span className="block text-xs text-muted">{cuando(a.createdAt)}</span>

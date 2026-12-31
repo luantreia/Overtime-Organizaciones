@@ -1,4 +1,8 @@
 import { useMemo, useState, useEffect } from 'react';
+import { BTN_PRI, BTN_SEC, CAMPO, ETIQUETA, SELECTOR } from '../../../jornadas/estilos';
+import { formatFechaPartido } from '../../../../shared/utils/fechaPartido';
+import { porMomento } from '../../utils/cuandoSeJuega';
+import { rivales } from '../../utils/faltaResultado';
 import ModalBase from '../../../../shared/components/ModalBase/ModalBase';
 import type { Partido } from '../../../../types';
 import { useOrganizacion } from '../../../../app/providers/OrganizacionContext';
@@ -24,30 +28,28 @@ const ESTADOS: Array<{ value: Partido['estado']; label: string }> = [
 
 const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anfitriona = false }: ModalBulkEditFechasPartidosProps) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [cambiando, setCambiando] = useState(false);
   const [numeroFecha, setNumeroFecha] = useState('');
   const [fecha, setFecha] = useState('');
   const [hora, setHora] = useState('');
   const { organizacionSeleccionada } = useOrganizacion();
   const [lugar, setLugar] = useState<Lugar>(LUGAR_VACIO);
   const [estado, setEstado] = useState<string>('');
-  const [marcadorLocal, setMarcadorLocal] = useState<string>('');
-  const [marcadorVisitante, setMarcadorVisitante] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const availablePartidos = useMemo(() => partidos, [partidos]);
+  const availablePartidos = useMemo(() => [...partidos].sort((a, b) => Number(!!b.fechaAConfirmar) - Number(!!a.fechaAConfirmar) || porMomento(a, b)), [partidos]);
 
   // Reset modal state cada vez que se abre para evitar estados persistentes
   useEffect(() => {
     if (isOpen) {
       setSelectedIds([]);
+      setCambiando(false);
       setNumeroFecha('');
       setFecha('');
       setHora('');
       setLugar(LUGAR_VACIO);
       setEstado('');
-      setMarcadorLocal('');
-      setMarcadorVisitante('');
       setError('');
     }
   }, [isOpen]);
@@ -66,6 +68,10 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
       setError('Seleccioná al menos un partido.');
       return;
     }
+    if (!(fecha || hora || estado || Number(numeroFecha) > 0 || lugar.sede || lugar.ubicacion.trim())) {
+      setError('Completá al menos un dato.');
+      return;
+    }
     setError('');
     setSaving(true);
 
@@ -75,9 +81,6 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
     if (fecha) payload.fechaConfirmada = true;
     if (lugar.sede || lugar.ubicacion.trim()) Object.assign(payload, lugarParaGuardar(lugar));
     if (estado) payload.estado = estado;
-    if (marcadorLocal !== '') payload.marcadorLocal = Number(marcadorLocal);
-    if (marcadorVisitante !== '') payload.marcadorVisitante = Number(marcadorVisitante);
-    if (marcadorLocal !== '' || marcadorVisitante !== '') payload.marcadorModificadoManualmente = true;
 
     try {
       await Promise.all(
@@ -98,166 +101,68 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
     }
   };
 
+  const cuantos = selectedIds.length === 1 ? '1 partido' : `${selectedIds.length} partidos`;
+  const todos = availablePartidos.length > 0 && selectedIds.length === availablePartidos.length;
   return (
     <ModalBase
       isOpen={isOpen}
       onClose={onClose}
-      title="Edición rápida de fecha"
-      subtitle="Seleccioná partidos y aplica cambios comunes de fecha, hora, ubicación y resultado"
-      size="xl"
-      bodyClassName="p-4 sm:p-6"
+      title={cambiando ? `Cambiar ${cuantos}` : 'Elegí los partidos'}
+      size="md"
+      bodyClassName="p-4 sm:p-5"
       footer={
-        <div className="space-y-2 pb-1">
+        <div className="space-y-2">
           {error ? <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-slate-600">{selectedIds.length === 1 ? '1 partido elegido' : `${selectedIds.length} partidos elegidos`}</p>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={saving}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50"
-            >
-              {saving ? 'Guardando...' : 'Aplicar cambios'}
-            </button>
+          <div className="flex gap-2">
+            {cambiando ? (
+              <>
+                <button type="button" className={`${BTN_SEC} flex-1`} disabled={saving} onClick={() => setCambiando(false)}>Volver</button>
+                <button type="button" className={`${BTN_PRI} flex-1`} disabled={saving} onClick={() => void handleSubmit()}>{saving ? 'Guardando…' : 'Guardar'}</button>
+              </>
+            ) : (
+              <>
+                <button type="button" className={`${BTN_SEC} flex-1`} onClick={todos ? clearSelection : selectAll}>{todos ? 'Ninguno' : 'Todos'}</button>
+                <button type="button" className={`${BTN_PRI} flex-1`} disabled={!selectedIds.length} onClick={() => setCambiando(true)}>Seguir{selectedIds.length ? ` (${selectedIds.length})` : ''}</button>
+              </>
+            )}
           </div>
         </div>
       }
     >
-      <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="text-lg font-semibold text-slate-900">Partidos disponibles</h3>
-              <p className="text-xs text-slate-500">Seleccioná los partidos que quieras actualizar juntos.</p>
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={selectAll}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-              >
-                Seleccionar todos
-              </button>
-              <button
-                type="button"
-                onClick={clearSelection}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-              >
-                Limpiar
-              </button>
-            </div>
+      {cambiando ? (
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">Lo que dejes vacío no cambia.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <label className={ETIQUETA}>Día<input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className={`${CAMPO} mt-1 w-full`} /></label>
+            <label className={ETIQUETA}>Hora<input type="time" value={hora} onChange={(e) => setHora(e.target.value)} className={`${CAMPO} mt-1 w-full`} /></label>
           </div>
-          <div className="max-h-64 overflow-y-auto rounded-xl xl:max-h-96 border border-slate-200 bg-white p-3">
-            {availablePartidos.length === 0 ? (
-              <p className="text-sm text-slate-500">No hay partidos para esta selección.</p>
-            ) : (
-              <div className="space-y-2">
-                {availablePartidos.map((partido) => (
-                  <label
-                    key={partido.id}
-                    className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 hover:border-brand-300"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.includes(partido.id)}
-                      onChange={() => togglePartido(partido.id)}
-                      className="mt-1 h-4 w-4 rounded border-slate-300 text-brand-600"
-                    />
-                    <div className="min-w-0">
-                      <div className="flex items-center justify-between gap-2 text-sm font-semibold text-slate-900">
-                        <span>
-                          {(partido.equipoLocal?.nombre || partido.localNombre || 'Local')} vs {(partido.equipoVisitante?.nombre || partido.visitanteNombre || partido.rival || 'Visitante')}
-                        </span>
-                        <span className="text-xs uppercase tracking-wide text-muted">{partido.estado}</span>
-                      </div>
-                      <p className="text-xs text-slate-500">
-                        {partido.fechaAConfirmar ? 'Fecha a confirmar' : <>{partido.fecha} {partido.hora ? `· ${partido.hora}` : ''}</>} {partido.escenario ? `· ${partido.escenario}` : ''}
-                      </p>
-                      {partido.fechaLiga || partido.etapa ? <p className="text-xs text-muted">{partido.fechaLiga ?? partido.etapa}</p> : null}
-                    </div>
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {anfitriona ? null : <label className="block text-sm font-medium text-slate-700">
-              Número de fecha
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={numeroFecha}
-                onChange={(e) => setNumeroFecha(e.target.value)}
-                placeholder="No cambiar"
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-              />
-            </label>}
-            <SelectorSede value={lugar} onChange={setLugar} organizacionId={organizacionSeleccionada?.id} textoVacio="No cambiar" />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="block text-sm font-medium text-slate-700">
-              Día
-              <input
-                type="date"
-                value={fecha}
-                onChange={(e) => setFecha(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-              />
-            </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Hora
-              <input
-                type="time"
-                value={hora}
-                onChange={(e) => setHora(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-              />
-            </label>
-            <label className="block text-sm font-medium text-slate-700">
+          <SelectorSede value={lugar} onChange={setLugar} organizacionId={organizacionSeleccionada?.id} textoVacio="No cambiar" />
+          <div className="grid grid-cols-2 gap-3">
+            {anfitriona ? null : <label className={ETIQUETA}>Número de fecha<input type="number" min="1" value={numeroFecha} onChange={(e) => setNumeroFecha(e.target.value)} className={`${CAMPO} mt-1 w-full`} /></label>}
+            <label className={ETIQUETA}>
               Estado
-              <select
-                value={estado}
-                onChange={(e) => setEstado(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-              >
+              <select value={estado} onChange={(e) => setEstado(e.target.value)} className={`${SELECTOR} mt-1 w-full`}>
                 <option value="">No cambiar</option>
-                {ESTADOS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
+                {ESTADOS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </label>
           </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-sm font-medium text-slate-700">
-              Marcador local
-              <input
-                type="number"
-                min="0"
-                value={marcadorLocal}
-                onChange={(e) => setMarcadorLocal(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-              />
-            </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Marcador visitante
-              <input
-                type="number"
-                min="0"
-                value={marcadorVisitante}
-                onChange={(e) => setMarcadorVisitante(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-              />
-            </label>
-          </div>
         </div>
-      </div>
+      ) : (
+        <ul className="divide-y divide-slate-200">
+          {availablePartidos.map((p) => (
+            <li key={p.id}>
+              <label className="flex min-h-14 cursor-pointer items-center gap-3 py-2">
+                <input type="checkbox" checked={selectedIds.includes(p.id)} onChange={() => togglePartido(p.id)} className="h-5 w-5 shrink-0 rounded border-slate-300 text-brand-600" />
+                <span className="min-w-0">
+                  <span className="block break-words text-sm font-semibold text-slate-900">{rivales(p)}</span>
+                  <span className="block break-words text-xs text-slate-600">{[p.fechaLiga, p.fechaAConfirmar ? 'Sin fecha' : formatFechaPartido(p.hora ? `${p.fecha}T${p.hora}` : p.fecha), p.escenario].filter(Boolean).join(' · ')}</span>
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
     </ModalBase>
   );
 };

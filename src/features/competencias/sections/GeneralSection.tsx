@@ -1,4 +1,5 @@
 import type { AdminUser } from '../services';
+import { BTN_PRI, BTN_SEC } from '../../jornadas/estilos';
 
 type Props = {
   nombre: string;
@@ -29,7 +30,6 @@ type Props = {
   admins: AdminUser[];
   onAgregarAdmin: (e: React.FormEvent) => void;
   onQuitarAdmin: (id: string) => void;
-  onEliminarCompetenciaRequested: () => void;
 };
 
 export default function GeneralSection(props: Props) {
@@ -46,29 +46,28 @@ export default function GeneralSection(props: Props) {
     esAdmin, esAdminOrganizacion, saving, onSubmit,
     adminEmail, setAdminEmail,
     admins, onAgregarAdmin, onQuitarAdmin,
-    onEliminarCompetenciaRequested,
   } = props;
 
   return (
-    <section className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-        <h2 className="text-lg font-semibold text-slate-900">Datos de la competencia</h2>
-        <form className="mt-4 grid gap-4 md:grid-cols-3" onSubmit={onSubmit}>
-          <div className="md:col-span-3">
-            <label htmlFor="generalsection-nombre" className="mb-1 block text-xs font-medium text-slate-600">Nombre</label>
-            <input id="generalsection-nombre" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={nombre} onChange={(e)=>setNombre(e.target.value)} />
+    <section>
+      <div>
+        <h2 className="sr-only">Datos de la competencia</h2>
+        <form className="grid grid-cols-2 gap-3 md:grid-cols-3" onSubmit={onSubmit}>
+          <div className="col-span-2 md:col-span-3">
+            <label htmlFor="generalsection-nombre" className="mb-1 block text-sm font-medium text-slate-700">Nombre</label>
+            <input id="generalsection-nombre" className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900" value={nombre} onChange={(e)=>setNombre(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="generalsection-modalidad" className="mb-1 block text-xs font-medium text-slate-600">Modalidad</label>
-            <select id="generalsection-modalidad" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={modalidad} onChange={(e)=>setModalidad(e.target.value as any)}>
+            <label htmlFor="generalsection-modalidad" className="mb-1 block text-sm font-medium text-slate-700">Modalidad</label>
+            <select id="generalsection-modalidad" className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900" value={modalidad} onChange={(e)=>setModalidad(e.target.value as any)}>
               <option value="">—</option>
               <option value="Foam">Foam</option>
               <option value="Cloth">Cloth</option>
             </select>
           </div>
           <div>
-            <label htmlFor="generalsection-categoria" className="mb-1 block text-xs font-medium text-slate-600">Categoría</label>
-            <select id="generalsection-categoria" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={categoria} onChange={(e)=>setCategoria(e.target.value as any)}>
+            <label htmlFor="generalsection-categoria" className="mb-1 block text-sm font-medium text-slate-700">Categoría</label>
+            <select id="generalsection-categoria" className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900" value={categoria} onChange={(e)=>setCategoria(e.target.value as any)}>
               <option value="">—</option>
               <option value="Masculino">Masculino</option>
               <option value="Femenino">Femenino</option>
@@ -77,8 +76,8 @@ export default function GeneralSection(props: Props) {
             </select>
           </div>
           <div>
-            <label htmlFor="generalsection-tipo" className="mb-1 block text-xs font-medium text-slate-600">Tipo</label>
-            <select id="generalsection-tipo" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={tipo} onChange={(e)=>setTipo(e.target.value as any)}>
+            <label htmlFor="generalsection-tipo" className="mb-1 block text-sm font-medium text-slate-700">Tipo</label>
+            <select id="generalsection-tipo" className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900" value={tipo} onChange={(e)=>setTipo(e.target.value as any)}>
               <option value="">—</option>
               <option value="liga">Liga</option>
               <option value="torneo">Torneo</option>
@@ -86,63 +85,53 @@ export default function GeneralSection(props: Props) {
             </select>
           </div>
           <div>
-            <label htmlFor="generalsection-fecha-inicio" className="mb-1 block text-xs font-medium text-slate-600">Fecha inicio</label>
-            <input id="generalsection-fecha-inicio" type="date" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={fechaInicio} onChange={(e)=>setFechaInicio(e.target.value)} />
+            <label htmlFor="generalsection-fecha-inicio" className="mb-1 block text-sm font-medium text-slate-700">Empieza</label>
+            <input id="generalsection-fecha-inicio" type="date" className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900" value={fechaInicio} onChange={(e)=>setFechaInicio(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="generalsection-fecha-fin" className="mb-1 block text-xs font-medium text-slate-600">Fecha fin</label>
-            <input id="generalsection-fecha-fin" type="date" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={fechaFin} onChange={(e)=>setFechaFin(e.target.value)} />
+            <label htmlFor="generalsection-fecha-fin" className="mb-1 block text-sm font-medium text-slate-700">Termina</label>
+            <input id="generalsection-fecha-fin" type="date" className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900" value={fechaFin} onChange={(e)=>setFechaFin(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="generalsection-duracion-tiempo" className="mb-1 block text-xs font-medium text-slate-600">Duración de cada tiempo (minutos)</label>
+            <label htmlFor="generalsection-duracion-tiempo" className="mb-1 block text-sm font-medium text-slate-700">Minutos por tiempo</label>
             <input
               id="generalsection-duracion-tiempo"
               type="number"
               min={1}
               max={120}
               placeholder="20"
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+              className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
               value={duracionTiempoMinutos}
               onChange={(e) => setDuracionTiempoMinutos(e.target.value)}
               aria-describedby="generalsection-duracion-tiempo-ayuda"
             />
-            <p id="generalsection-duracion-tiempo-ayuda" className="mt-1 text-2xs text-muted">
-              El reloj de Overtime-Partido arranca cada tiempo con esto. Vacío = 20. Una fase puede tener la suya.
+            <p id="generalsection-duracion-tiempo-ayuda" className="mt-1 text-xs text-slate-600">
+              Vacío: 20. Cada fase puede tener los suyos.
             </p>
           </div>
-          <div className="md:col-span-3">
-            <label htmlFor="generalsection-descripcion" className="mb-1 block text-xs font-medium text-slate-600">Descripción</label>
-            <textarea id="generalsection-descripcion" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" rows={2} value={descripcion} onChange={(e)=>setDescripcion(e.target.value)} />
+          <div className="col-span-2 md:col-span-3">
+            <label htmlFor="generalsection-descripcion" className="mb-1 block text-sm font-medium text-slate-700">Descripción</label>
+            <textarea id="generalsection-descripcion" className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900" rows={2} value={descripcion} onChange={(e)=>setDescripcion(e.target.value)} />
           </div>
-            <div className="md:col-span-3">
-              <label htmlFor="generalsection-ranked-opt-in-por-competencia" className="mb-1 block text-xs font-medium text-slate-600">Ranked (opt-in por competencia)</label>
-              <label className="inline-flex items-center gap-2 text-sm">
-                <input id="generalsection-ranked-opt-in-por-competencia" type="checkbox" checked={rankedEnabled} onChange={(e)=>setRankedEnabled(e.target.checked)} />
-                <span>Habilitar pestaña Ranked y ranking por competencia</span>
+            <div className="col-span-2 md:col-span-3">
+              <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700">
+                <input type="checkbox" className="h-5 w-5 rounded border-slate-300" checked={rankedEnabled} onChange={(e) => setRankedEnabled(e.target.checked)} />
+                Con ranking de jugadores (pestaña Ranked)
               </label>
             </div>
-          <div className="md:col-span-3 flex items-center justify-between">
-            <button disabled={!esAdmin || saving} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50" type="submit">
-              {saving ? 'Guardando…' : 'Guardar cambios'}
-            </button>
-            {esAdminOrganizacion ? (
-              <button type="button" onClick={onEliminarCompetenciaRequested} className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100">
-                Eliminar competencia
-              </button>
-            ) : null}
-          </div>
+          <button disabled={!esAdmin || saving} className={`${BTN_PRI} col-span-2 md:col-span-1`} type="submit">{saving ? 'Guardando…' : 'Guardar cambios'}</button>
         </form>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-        <h2 className="text-lg font-semibold text-slate-900">Quiénes la organizan</h2>
+      <details className="mt-4 border-t border-slate-200">
+        <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-slate-900">Quiénes la organizan ({admins.length})</summary>
         {esAdminOrganizacion ? (
-        <form className="mt-4 flex flex-col gap-3 sm:flex-row" onSubmit={onAgregarAdmin}>
-          <input type="email" placeholder="email@ejemplo.com" className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={adminEmail} onChange={(e)=>setAdminEmail(e.target.value)} />
-          <button className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700" type="submit">Agregar</button>
+        <form className="flex gap-2" onSubmit={onAgregarAdmin}>
+          <input type="email" aria-label="Email de quien se suma" placeholder="email@ejemplo.com" className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm" value={adminEmail} onChange={(e)=>setAdminEmail(e.target.value)} />
+          <button className={BTN_PRI} type="submit">Agregar</button>
         </form>
         ) : null}
-        <ul className="mt-4 divide-y divide-slate-200">
+        <ul className="mt-2 divide-y divide-slate-200">
           {admins.map(a => (
             <li key={a._id} className="flex items-center justify-between py-2 text-sm">
               <div className="min-w-0">
@@ -150,13 +139,13 @@ export default function GeneralSection(props: Props) {
                 <p className="truncate text-xs text-slate-500">{a.email ?? '—'}</p>
               </div>
               {esAdminOrganizacion ? (
-                <button type="button" onClick={()=>onQuitarAdmin(a._id)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Quitar</button>
+                <button type="button" onClick={()=>onQuitarAdmin(a._id)} className={BTN_SEC}>Quitar</button>
               ) : null}
             </li>
           ))}
           {admins.length === 0 ? <li className="py-2 text-xs text-slate-500">Sin administradores</li> : null}
         </ul>
-      </div>
+      </details>
     </section>
   );
 }

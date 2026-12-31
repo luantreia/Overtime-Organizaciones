@@ -109,12 +109,17 @@ export default function GeneralTab({ competenciaId, detalle }: Props) {
         admins={admins}
         onAgregarAdmin={agregarAdmin}
         onQuitarAdmin={quitarAdmin}
-        onEliminarCompetenciaRequested={() => setConfirmEliminar(true)}
       />
 
       {detalle.puedeAgrupar && detalle.organizacionId ? (
-        <div className="mt-6">
+        <details className="border-t border-slate-200">
+          <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-slate-900">Juntarla con otras categorías</summary>
           <SelectorCertamen competenciaId={competenciaId} organizacionId={detalle.organizacionId} actual={detalle.certamen} onGuardado={recargar} />
+        </details>
+      ) : null}
+      {detalle.esAdminOrganizacion ? (
+        <div className="border-t border-slate-200 pt-1">
+          <button type="button" onClick={() => setConfirmEliminar(true)} className="min-h-11 text-sm font-semibold text-rose-700 hover:underline">Eliminar competencia</button>
         </div>
       ) : null}
 

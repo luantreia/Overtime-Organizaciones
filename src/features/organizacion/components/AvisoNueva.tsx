@@ -16,7 +16,7 @@ const AvisoNueva = ({ organizacion, enlace = false }: { organizacion: Organizaci
         {' '}Para que pase a reconocida, afiliate a tu asociación o federación.
       </p>
       {enlace ? (
-        <Link to="/organizacion" className="mt-1 inline-flex min-h-[44px] items-center font-semibold text-brand-700 underline">Afiliarme</Link>
+        <Link to="/organizacion?ver=afiliaciones" className="mt-1 inline-flex min-h-[44px] items-center font-semibold text-brand-700 underline">Afiliarme</Link>
       ) : null}
     </section>
   );

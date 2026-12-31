@@ -15,9 +15,10 @@ const partidos = [
 
 const aplicar = async (etiqueta: 'Día' | 'Hora', valor: string) => {
   render(<ModalBulkEditFechasPartidos isOpen partidos={partidos} onClose={() => {}} onUpdated={() => {}} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Seleccionar todos' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Todos' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Seguir (2)' }));
   fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
-  fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
   await waitFor(() => expect(actualizarPartido).toHaveBeenCalledTimes(2));
   return (actualizarPartido as jest.Mock).mock.calls.map(([, d]) => [d.fecha, d.hora]);
 };
@@ -32,8 +33,9 @@ it('cambiar sólo la hora conserva el día de cada partido', async () => {
 
 it('numera los elegidos dentro de su liga', async () => {
   render(<ModalBulkEditFechasPartidos isOpen partidos={partidos} onClose={() => {}} onUpdated={() => {}} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Seleccionar todos' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Todos' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Seguir (2)' }));
   fireEvent.change(screen.getByLabelText('Número de fecha'), { target: { value: '2' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
   await waitFor(() => expect(actualizarPartido).toHaveBeenCalledWith('p2', { jornada: 'Fecha 2' }));
 });

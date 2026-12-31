@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
+import ModalBase from '../../../shared/components/ModalBase/ModalBase';
+import { BTN_PRI, BTN_SEC, CAMPO } from '../../jornadas/estilos';
 import FormularioSede, { tieneUbicacion, type DatosSede } from '../../../shared/features/sedes/FormularioSede';
 import BuscadorDestino from '../../../shared/features/sedes/BuscadorDestino';
 import {
@@ -57,8 +59,7 @@ const EditorCompartir = ({ sede, orgId, onGuardada }: { sede: Sede; orgId: strin
   };
 
   return (
-    <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Compartida con</p>
+    <div className="space-y-3">
       {filas.length === 0 && <p className="text-sm text-slate-500">Todavía no la compartís con nadie.</p>}
       <ul className="space-y-2">
         {filas.map((f, i) => (
@@ -67,13 +68,13 @@ const EditorCompartir = ({ sede, orgId, onGuardada }: { sede: Sede; orgId: strin
               <p className="min-w-0 truncate text-sm font-semibold text-slate-800">
                 {f.nombre} <span className="text-xs font-normal text-slate-500">· {f.tipo === 'equipo' ? 'Equipo' : 'Organización'}</span>
               </p>
-              <button type="button" onClick={() => setFilas((fs) => fs.filter((_, j) => j !== i))} className="text-xs font-semibold text-red-700 hover:underline">
+              <button type="button" onClick={() => setFilas((fs) => fs.filter((_, j) => j !== i))} aria-label={`Quitar a ${f.nombre}`} className="min-h-11 px-2 text-sm font-semibold text-rose-700 hover:underline">
                 Quitar
               </button>
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {USOS_SEDE.map((u) => (
-                <label key={u} className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium ${f.usos.includes(u) ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-slate-200 text-slate-600'}`}>
+                <label key={u} className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-medium focus-within:ring-2 focus-within:ring-brand-500 ${f.usos.includes(u) ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-slate-200 text-slate-600'}`}>
                   <input type="checkbox" className="sr-only" checked={f.usos.includes(u)} onChange={() => alternarUso(i, u)} />
                   {ETIQUETA_USO[u]}
                 </label>
@@ -90,7 +91,7 @@ const EditorCompartir = ({ sede, orgId, onGuardada }: { sede: Sede; orgId: strin
       />
 
       {error && <p className="text-sm text-red-700">{error}</p>}
-      <button type="button" onClick={guardar} disabled={guardando} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
+      <button type="button" onClick={guardar} disabled={guardando} className={BTN_PRI}>
         {guardando ? 'Guardando…' : 'Guardar'}
       </button>
     </div>
@@ -102,10 +103,9 @@ const SedesOrgPage = () => {
   const orgId = organizacionSeleccionada?.id ?? '';
   const [propias, setPropias] = useState<Sede[]>([]);
   const [todas, setTodas] = useState<Sede[]>([]);
-  const [abierta, setAbierta] = useState<{ id: string; modo: 'editar' | 'compartir' } | null>(null);
+  const [abierta, setAbierta] = useState<{ modo: 'editar' | 'compartir' | 'crear' | 'reclamar'; sede?: Sede } | null>(null);
   const [q, setQ] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
-  const [creadas, setCreadas] = useState(0);
 
   const cargar = async () => {
     if (!orgId) return;
@@ -137,7 +137,7 @@ const SedesOrgPage = () => {
   const crear = async (datos: DatosSede) => {
     await SedeService.crear({ ...datos, organizacion: orgId });
     setAviso(`Creaste la sede "${datos.nombre}".`);
-    setCreadas((n) => n + 1);
+    setAbierta(null);
     // La sede ya se guardó: si falla la recarga, no se muestra como error de creación.
     await cargar().catch(() => undefined);
   };
@@ -150,91 +150,71 @@ const SedesOrgPage = () => {
   };
 
   return (
-    <section className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold text-slate-900">Sedes</h1>
-        <p className="text-sm text-slate-500">Las canchas de {organizacionSeleccionada.nombre}, y con quién las compartís.</p>
+    <section className="-my-3 space-y-3 sm:-my-4">
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="min-w-0 text-xl font-semibold text-slate-900 sm:text-2xl">Sedes</h1>
+        <div className="flex shrink-0 gap-2">
+          <button type="button" className={BTN_SEC} onClick={() => { setAviso(null); setQ(''); setAbierta({ modo: 'reclamar' }); }}>Reclamar</button>
+          <button type="button" className={BTN_PRI} onClick={() => setAbierta({ modo: 'crear' })}>Crear sede</button>
+        </div>
       </header>
 
-      {aviso && <p role="status" className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">{aviso}</p>}
+      {aviso && !abierta && <p role="status" className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">{aviso}</p>}
 
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-slate-900">Sedes de la organización</h2>
-        {propias.length === 0 && <p className="text-sm text-slate-500">Todavía no tenés sedes. Reclamá una existente o creá una nueva.</p>}
-        {propias.map((s) => (
-          <article key={s.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h3 className="font-semibold text-slate-900">{s.nombre}</h3>
-                {s.direccion && <p className="text-sm text-slate-500">{s.direccion}</p>}
-                {!tieneUbicacion(s) && <p className="mt-1 text-xs font-medium text-amber-800">Falta marcarla en el mapa</p>}
-                <p className="mt-1 text-xs text-slate-500">
-                  {(s.compartidaCon?.length ?? 0) === 0 ? 'Sin compartir' : `Compartida con ${s.compartidaCon!.length}`}
-                </p>
+      {propias.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-600">Todavía no tenés sedes. Creá una o, si ya figura en Overtime, reclamala.</p>
+      ) : (
+        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+          {propias.map((s) => (
+            <li key={s.id} className="flex items-center gap-1 py-1 pl-4 pr-1">
+              <div className="min-w-0 flex-1 py-1">
+                <h2 className="break-words text-sm font-semibold text-slate-900">{s.nombre}</h2>
+                <p className="break-words text-xs text-slate-600">{[s.direccion, s.canchas?.length ? s.canchas.join(', ') : '', s.compartidaCon?.length ? `Compartida con ${s.compartidaCon.length}` : ''].filter(Boolean).join(' · ')}</p>
+                {!tieneUbicacion(s) && <p className="text-xs font-medium text-amber-800">Falta marcarla en el mapa</p>}
               </div>
-              <div className="flex shrink-0 gap-2">
-                {(['editar', 'compartir'] as const).map((modo) => {
-                  const activo = abierta?.id === s.id && abierta.modo === modo;
-                  return (
-                    <button
-                      key={modo}
-                      type="button"
-                      onClick={() => setAbierta(activo ? null : { id: s.id, modo })}
-                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                      aria-expanded={activo}
-                    >
-                      {activo ? 'Cerrar' : modo === 'editar' ? 'Editar' : 'Compartir'}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            {abierta?.id === s.id && abierta.modo === 'editar' && (
-              <div className="mt-3 border-t border-slate-100 pt-3">
-                <FormularioSede inicial={s} textoGuardar="Guardar cambios" onGuardar={(d) => editar(s, d)} onCancelar={() => setAbierta(null)} />
-              </div>
-            )}
-            {abierta?.id === s.id && abierta.modo === 'compartir' && (
-              <EditorCompartir
-                sede={s}
-                orgId={orgId}
-                onGuardada={(g) => {
-                  setPropias((ps) => ps.map((x) => (x.id === g.id ? g : x)));
-                  setAbierta(null);
-                }}
-              />
-            )}
-          </article>
-        ))}
-      </div>
+              <button type="button" aria-label={`Compartir ${s.nombre}`} onClick={() => setAbierta({ modo: 'compartir', sede: s })} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-brand-700 hover:underline">Compartir</button>
+              <button type="button" aria-label={`Editar ${s.nombre}`} onClick={() => setAbierta({ modo: 'editar', sede: s })} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-brand-700 hover:underline">Editar</button>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <div className="grid items-start gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="font-semibold text-slate-900">Reclamar una sede</h2>
-          <p className="mb-2 text-sm text-slate-500">Si tu club ya figura como sede, pedí ser su dueño.</p>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscá la sede por nombre…" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <ul className="mt-2 divide-y divide-slate-100">
-            {reclamables.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-2 py-2">
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-slate-800">{s.nombre}</span>
-                  {s.direccion && <span className="block truncate text-xs text-slate-500">{s.direccion}</span>}
-                </span>
-                <button type="button" onClick={() => reclamar(s)} className="shrink-0 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
-                  Reclamar
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="font-semibold text-slate-900">Crear una sede</h2>
-          <div className="mt-2">
-            <FormularioSede key={`${orgId}-${creadas}`} textoGuardar="Crear sede" onGuardar={crear} />
-          </div>
-        </div>
-      </div>
+      {abierta && (
+        <ModalBase
+          isOpen onClose={() => setAbierta(null)} size="md" bodyClassName="p-4 sm:p-5"
+          title={{ crear: 'Crear una sede', reclamar: 'Reclamar una sede', editar: abierta.sede?.nombre ?? '', compartir: `Compartir ${abierta.sede?.nombre ?? ''}` }[abierta.modo]}
+        >
+          {abierta.modo === 'crear' && <FormularioSede textoGuardar="Crear sede" onGuardar={crear} />}
+          {abierta.modo === 'editar' && abierta.sede && <FormularioSede inicial={abierta.sede} textoGuardar="Guardar cambios" onGuardar={(d) => editar(abierta.sede!, d)} />}
+          {abierta.modo === 'compartir' && abierta.sede && (
+            <EditorCompartir
+              sede={abierta.sede} orgId={orgId}
+              onGuardada={(g) => { setPropias((ps) => ps.map((x) => (x.id === g.id ? g : x))); setAbierta(null); setAviso(`Guardaste con quién compartís "${g.nombre}".`); }}
+            />
+          )}
+          {abierta.modo === 'reclamar' && (
+            <>
+              <label className="block text-sm font-medium text-slate-700">
+                Si tu club ya figura como sede, pedí ser su dueño
+                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre de la sede" className={`${CAMPO} mt-1 w-full`} />
+              </label>
+              {aviso && <p role="status" className="mt-3 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">{aviso}</p>}
+              {q.trim().length >= 2 && !reclamables.length && <p className="mt-3 text-sm text-slate-600">No hay ninguna con ese nombre.</p>}
+              <ul className="mt-2 divide-y divide-slate-100">
+                {reclamables.map((s) => (
+                  <li key={s.id} className="flex items-center justify-between gap-2 py-2">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-slate-900">{s.nombre}</span>
+                      {s.direccion && <span className="block truncate text-xs text-slate-600">{s.direccion}</span>}
+                    </span>
+                    <button type="button" aria-label={`Reclamar ${s.nombre}`} onClick={() => void reclamar(s)} className={`${BTN_SEC} shrink-0`}>Reclamar</button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </ModalBase>
+      )}
     </section>
   );
 };
