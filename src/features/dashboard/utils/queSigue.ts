@@ -102,6 +102,7 @@ export function queSigue({ datos, jornadas, solicitudes, ahora }: Entrada) {
 /** Cómo viene cada temporada en curso, primero la más atrasada. */
 export function progresoDe(datos: DatosCompetencia[], ahora: Date): ProgresoTemporada[] {
   const temporadas = datos.flatMap(({ competencia, detalle, partidos }) => (detalle.temporadas ?? []).filter((t) => {
+    if (t.ganador) return false;
     const enFecha = !!t.fechaInicio && !!t.fechaFin && ahora >= new Date(t.fechaInicio) && ahora <= new Date(t.fechaFin);
     return enFecha || t.estado === 'en_curso';
   }).map((t): ProgresoTemporada => {

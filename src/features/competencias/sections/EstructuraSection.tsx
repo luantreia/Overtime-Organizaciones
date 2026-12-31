@@ -399,12 +399,13 @@ export default function EstructuraSection(props: Props) {
             {/* Temporada info */}
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-1.5">
               <div className="flex min-w-0 flex-wrap items-center gap-x-3">
-                {t.estado === 'finalizada' && (
+                {/* Con campeón ya terminó, igual que en la página pública. */}
+                {(t.estado === 'finalizada' || t.ganador) && (
                   <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                     Finalizada
                   </span>
                 )}
-                {t.estado === 'en_curso' && (
+                {t.estado === 'en_curso' && !t.ganador && (
                   <span className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
                     En curso
                   </span>
