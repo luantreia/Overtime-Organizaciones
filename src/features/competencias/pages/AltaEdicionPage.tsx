@@ -126,7 +126,12 @@ function Asistente({ organizacion, certamenId }: {
             </Hecho>
           ))}
         </ul>
-        {listo.categorias.some((c) => c.partidos) ? <p className="mt-3 text-sm text-slate-600">Los partidos quedan con fecha a confirmar: el día y la sede se ponen en Partidos.</p> : null}
+        {listo.categorias.some((c) => c.partidos) ? (
+          <p className="mt-3 text-sm text-slate-600">
+            Los partidos todavía no tienen día ni sede.{' '}
+            <Link to="/jornadas" className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline">Armar la primera jornada</Link>
+          </p>
+        ) : null}
       </MarcoAsistente>
     );
   }

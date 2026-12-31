@@ -41,7 +41,7 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick }: Partid
 
   const estado = partido.estado || 'programado';
   const badge = badgeStyles[estado as keyof typeof badgeStyles] || badgeStyles.programado;
-  const mostrarMarcador = estado === 'finalizado' || estado === 'en_juego' || estado === 'suspendido' || !!partido.resultado || (partido.marcadorLocal !== undefined && partido.marcadorLocal !== null);
+  const mostrarMarcador = estado === 'finalizado' || estado === 'en_juego' || estado === 'suspendido' || !!partido.resultado;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!onClick) return;

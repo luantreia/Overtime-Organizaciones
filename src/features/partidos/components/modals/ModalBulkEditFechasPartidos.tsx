@@ -105,7 +105,23 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
       title="Edición rápida de fecha"
       subtitle="Seleccioná partidos y aplica cambios comunes de fecha, hora, ubicación y resultado"
       size="xl"
-      bodyClassName="space-y-6 p-6"
+      bodyClassName="p-4 sm:p-6"
+      footer={
+        <div className="space-y-2 pb-1">
+          {error ? <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-slate-600">{selectedIds.length === 1 ? '1 partido elegido' : `${selectedIds.length} partidos elegidos`}</p>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={saving}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50"
+            >
+              {saving ? 'Guardando...' : 'Aplicar cambios'}
+            </button>
+          </div>
+        </div>
+      }
     >
       <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
@@ -131,7 +147,7 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
               </button>
             </div>
           </div>
-          <div className="max-h-96 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3">
+          <div className="max-h-64 overflow-y-auto rounded-xl xl:max-h-96 border border-slate-200 bg-white p-3">
             {availablePartidos.length === 0 ? (
               <p className="text-sm text-slate-500">No hay partidos para esta selección.</p>
             ) : (
@@ -237,22 +253,6 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
               />
             </label>
-          </div>
-
-          {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-slate-500">
-              {selectedIds.length} partido(s) seleccionado(s)
-            </p>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={saving}
-              className="inline-flex items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50"
-            >
-              {saving ? 'Guardando...' : 'Aplicar cambios'}
-            </button>
           </div>
         </div>
       </div>

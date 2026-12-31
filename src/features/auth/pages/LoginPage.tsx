@@ -35,7 +35,7 @@ const LoginPage = () => {
         }}
         onError={(message) => addToast({ type: 'error', title: 'No se pudo iniciar sesión', message })}
         enlaceOlvide={
-          <Link to="/olvide-password" className="underline hover:text-slate-100">
+          <Link to="/olvide-password" className="text-slate-200 underline hover:text-white">
             Olvidé mi contraseña
           </Link>
         }

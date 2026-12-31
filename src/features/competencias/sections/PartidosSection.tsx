@@ -6,6 +6,8 @@ import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import { ModalPartidoAdmin } from '../../partidos/components';
 import ModalAlineacionPartido from '../../partidos/components/modals/ModalAlineacionPartido';
 import ModalInformacionPartido from '../../partidos/components/modals/ModalInformacionPartido';
+import ModalCargarResultado from '../../partidos/components/modals/ModalCargarResultado';
+import { faltaResultado } from '../../partidos/utils/faltaResultado';
 import ModalBulkEditFechasPartidos from '../../partidos/components/modals/ModalBulkEditFechasPartidos';
 import CalendarioPartidos from '../../partidos/components/CalendarioPartidos';
 import CuerpoArbitralModal from '../modals/CuerpoArbitralModal';
@@ -58,6 +60,7 @@ export default function PartidosSection({
   const [bulkEditAbierto, setBulkEditAbierto] = useState(false);
   const [vista, setVista] = useState<'lista' | 'calendario'>('lista');
 
+  const [resultadoDe, setResultadoDe] = useState<Partido | null>(null);
   const handleSeleccionar = (id: string) => {
     setPartidoAdminId(id);
     setModalAdminAbierto(true);
@@ -80,7 +83,7 @@ export default function PartidosSection({
   const partidosFiltrados = !filtroEstado
     ? partidos
     : filtroEstado === 'sin_resultado'
-    ? partidos.filter((p) => !p.resultado)
+    ? partidos.filter(faltaResultado)
     : partidos.filter((p) => p.estado === filtroEstado);
 
   return (
@@ -132,7 +135,7 @@ export default function PartidosSection({
               </select>
             </label>
           </div>
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
             <Tabs
               aria-label="Vista de partidos"
               variante="segmentado"
@@ -200,10 +203,10 @@ export default function PartidosSection({
                   </>}
                   {puedeStats && <button
                     type="button"
-                    onClick={() => handleSeleccionar(p.id)}
+                    onClick={() => (puedeGestionar && faltaResultado(p) ? setResultadoDe(p) : handleSeleccionar(p.id))}
                     className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700"
                   >
-                    {!puedeGestionar ? 'Estadísticas' : p.resultado ? 'Ver resultado' : 'Cargar resultado'}
+                    {!puedeGestionar ? 'Estadísticas' : faltaResultado(p) ? 'Cargar resultado' : 'Ver resultado'}
                   </button>}
                 </div>
               }
@@ -213,6 +216,15 @@ export default function PartidosSection({
       )}
 
       {/* Modales integrados (Igual que en PartidosPage) */}
+      {resultadoDe ? (
+        <ModalCargarResultado
+          partido={resultadoDe}
+          onClose={() => setResultadoDe(null)}
+          onEstadisticas={() => { handleSeleccionar(resultadoDe.id); setResultadoDe(null); }}
+          onGuardado={() => { setResultadoDe(null); onRefresh?.(); }}
+        />
+      ) : null}
+
       {modalAdminAbierto && partidoAdminId && (
         <ModalPartidoAdmin
           partidoId={partidoAdminId}

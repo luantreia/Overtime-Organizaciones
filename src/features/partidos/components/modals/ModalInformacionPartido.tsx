@@ -205,7 +205,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar, anfit
       bodyClassName="p-0"
       headerClassName="pl-6 pt-4"
     >
-      <div className="space-y-4 px-6 pb-6">
+      <div className="space-y-4 pb-6 sm:px-6">
         {loading ? (
           <div className="p-8 space-y-6">
             <div className="h-32 w-full animate-pulse rounded-2xl bg-slate-100" />
@@ -277,7 +277,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar, anfit
               </div>
             </div>
 
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
             {modoEdicion ? (
               <div className="space-y-6">
                 {/* Sección Básica */}
@@ -498,7 +498,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar, anfit
                 </div>}
 
                 {/* Sección Marcador Manual */}
-                <div className="pt-4 border-t border-slate-100 bg-slate-50 -mx-6 px-6 py-5 rounded-b-2xl">
+                <div className="pt-4 border-t border-slate-100 bg-slate-50 -mx-4 px-4 py-5 sm:-mx-6 sm:px-6 rounded-b-2xl">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2 text-emerald-600">
                         <div className="p-1 bg-emerald-50 rounded">
@@ -558,26 +558,26 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar, anfit
             ) : (
               <div className="space-y-6">
                 {/* Scoreboard Estilizado */}
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 shadow-xl">
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-4 sm:p-6 shadow-xl">
                   <div className="absolute top-0 right-0 p-4 opacity-10">
                     <svg className="w-24 h-24 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M13 10V3L4 14h7v7l9-11h-7z" />
                     </svg>
                   </div>
 
-                  <div className="relative flex items-center justify-between gap-4">
+                  <div className="relative flex items-center justify-between gap-2 sm:gap-4">
                     {/* Equipo Local */}
-                    <div className="flex flex-col items-center gap-3 w-1/3 group">
+                    <div className="flex min-w-0 flex-1 flex-col items-center gap-3 group">
                       <div className="relative">
                         {(partido.equipoLocal as any)?.escudo ? (
-                          <img src={(partido.equipoLocal as any).escudo} alt="Local" className="h-20 w-20 object-contain drop-shadow-md transition-transform group-hover:scale-110" />
+                          <img src={(partido.equipoLocal as any).escudo} alt="Local" className="h-14 w-14 sm:h-20 sm:w-20 object-contain drop-shadow-md transition-transform group-hover:scale-110" />
                         ) : (
-                          <div className="h-20 w-20 flex items-center justify-center rounded-2xl bg-white/10 backdrop-blur-sm text-white font-bold text-3xl border border-white/20">
+                          <div className="h-14 w-14 sm:h-20 sm:w-20 flex items-center justify-center rounded-2xl bg-white/10 backdrop-blur-sm text-white font-bold text-3xl border border-white/20">
                             {(partido.equipoLocal as any)?.nombre?.charAt(0) || 'L'}
                           </div>
                         )}
                       </div>
-                      <span className="font-bold text-white text-center text-sm lg:text-base leading-tight">
+                      <span className="font-bold max-w-full break-words text-white text-center text-sm lg:text-base leading-tight">
                         {(partido.equipoLocal as any)?.nombre || 'Local'}
                       </span>
                     </div>
@@ -598,29 +598,31 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar, anfit
                         </span>
                       )}
 
-                      <div className="flex items-baseline gap-4 mt-1">
-                        <span className="text-5xl font-black text-white tabular-nums drop-shadow-sm">{partido.marcadorLocal ?? 0}</span>
+                      {partido.estado === 'programado' ? <span className="mt-1 text-2xl font-black text-slate-300">vs</span> : <>
+                      <div className="flex items-baseline gap-2 mt-1 sm:gap-4">
+                        <span className="text-4xl font-black sm:text-5xl text-white tabular-nums drop-shadow-sm">{partido.marcadorLocal ?? 0}</span>
                         <span className="text-2xl font-bold text-slate-500">:</span>
-                        <span className="text-5xl font-black text-white tabular-nums drop-shadow-sm">{partido.marcadorVisitante ?? 0}</span>
+                        <span className="text-4xl font-black sm:text-5xl text-white tabular-nums drop-shadow-sm">{partido.marcadorVisitante ?? 0}</span>
                       </div>
                       
-                      <div className="px-3 py-0.5 rounded bg-white/5 border border-white/10 text-2xs text-slate-400 font-medium tracking-tight">
+                      {partido.estado === 'finalizado' && <div className="px-3 py-0.5 rounded bg-white/5 border border-white/10 text-2xs text-slate-400 font-medium tracking-tight">
                         Puntuación Final
-                      </div>
+                      </div>}
+                      </>}
                     </div>
 
                     {/* Equipo Visitante */}
-                    <div className="flex flex-col items-center gap-3 w-1/3 group">
+                    <div className="flex min-w-0 flex-1 flex-col items-center gap-3 group">
                       <div className="relative">
                         {(partido.equipoVisitante as any)?.escudo ? (
-                          <img src={(partido.equipoVisitante as any).escudo} alt="Visitante" className="h-20 w-20 object-contain drop-shadow-md transition-transform group-hover:scale-110" />
+                          <img src={(partido.equipoVisitante as any).escudo} alt="Visitante" className="h-14 w-14 sm:h-20 sm:w-20 object-contain drop-shadow-md transition-transform group-hover:scale-110" />
                         ) : (
-                          <div className="h-20 w-20 flex items-center justify-center rounded-2xl bg-white/10 backdrop-blur-sm text-white font-bold text-3xl border border-white/20">
+                          <div className="h-14 w-14 sm:h-20 sm:w-20 flex items-center justify-center rounded-2xl bg-white/10 backdrop-blur-sm text-white font-bold text-3xl border border-white/20">
                             {(partido.equipoVisitante as any)?.nombre?.charAt(0) || 'V'}
                           </div>
                         )}
                       </div>
-                      <span className="font-bold text-white text-center text-sm lg:text-base leading-tight">
+                      <span className="font-bold max-w-full break-words text-white text-center text-sm lg:text-base leading-tight">
                         {(partido.equipoVisitante as any)?.nombre || 'Visitante'}
                       </span>
                     </div>

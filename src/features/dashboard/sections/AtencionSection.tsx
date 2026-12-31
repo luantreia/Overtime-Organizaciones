@@ -17,6 +17,8 @@ interface AtencionSectionProps {
   solicitudesPendientes: ISolicitudEdicion[];
   solicitudesPendientesCount: number;
   huecos: HuecoDato[];
+  /** Partidos con los dos equipos definidos y sin día. */
+  sinFecha: number;
 }
 
 const partidoTexto = (p: Partido) => {
@@ -64,16 +66,16 @@ const Tile = ({
   return (
     <Link
       to={href}
-      className={`flex flex-col gap-1 rounded-2xl border p-5 shadow-card transition hover:shadow-md ${toneClasses}`}
+      className={`flex flex-col gap-1 rounded-2xl border p-3 shadow-card sm:p-5 transition hover:shadow-md ${toneClasses}`}
     >
       <p className="text-3xl font-bold">{valor}</p>
-      <p className="text-sm font-medium">{titulo}</p>
+      <p className="text-xs font-medium sm:text-sm">{titulo}</p>
     </Link>
   );
 };
 
-const AtencionSection = ({ loading, partidosPendientes, solicitudesPendientes, solicitudesPendientesCount, huecos }: AtencionSectionProps) => {
-  const totalPendiente = partidosPendientes.length + solicitudesPendientesCount + huecos.length;
+const AtencionSection = ({ loading, partidosPendientes, solicitudesPendientes, solicitudesPendientesCount, huecos, sinFecha }: AtencionSectionProps) => {
+  const totalPendiente = partidosPendientes.length + solicitudesPendientesCount + huecos.length + sinFecha;
 
   if (loading) {
     return (
@@ -89,9 +91,9 @@ const AtencionSection = ({ loading, partidosPendientes, solicitudesPendientes, s
     <section className="space-y-4">
       <h2 className="text-lg font-semibold text-slate-900">Necesita tu atención</h2>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <Tile
-          titulo="Partidos por finalizar"
+          titulo="Partidos sin resultado"
           valor={partidosPendientes.length}
           tono={partidosPendientes.length > 0 ? 'rose' : 'emerald'}
           href="/partidos"
@@ -112,17 +114,26 @@ const AtencionSection = ({ loading, partidosPendientes, solicitudesPendientes, s
 
       {totalPendiente === 0 ? (
         <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
-          Todo al día ✅ — no hay partidos por finalizar, solicitudes pendientes ni datos incompletos.
+          No hay resultados, fechas ni solicitudes pendientes.
         </p>
       ) : (
         <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+          {sinFecha > 0 ? (
+            <li>
+              <Link to="/jornadas" className="flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-slate-50">
+                <span className="shrink-0 text-base" aria-hidden>📅</span>
+                <span className="flex-1 text-slate-700">{sinFecha === 1 ? '1 partido sin fecha' : `${sinFecha} partidos sin fecha`}</span>
+                <span className="flex-shrink-0 font-semibold text-brand-700">Armar jornada</span>
+              </Link>
+            </li>
+          ) : null}
           {partidosPendientes.slice(0, 4).map((p) => (
             <li key={`partido-${p.id}`}>
               <Link to={`/competencias/${p.competenciaId}?tab=partidos`} className="flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-slate-50">
                 <span className="shrink-0 text-base" aria-hidden>🕐</span>
                 <span className="flex-1 text-slate-700">{partidoTexto(p)}</span>
                 <span className="flex-shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-2xs font-bold uppercase tracking-wide text-rose-700">
-                  Sin finalizar
+                  Falta resultado
                 </span>
               </Link>
             </li>

@@ -240,10 +240,10 @@ export default function GestionEquiposTemporadaModal({
               {participaciones.map((pt) => {
                 const nombre = typeof pt.equipo === 'string' ? pt.equipo : (pt.equipo?.nombre ?? pt._id);
                 return (
-                  <li key={pt._id} className="flex items-center justify-between gap-3 py-3">
-                    <div className="flex min-w-0 items-center gap-3">
+                  <li key={pt._id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
+                    <div className="flex min-w-0 flex-1 basis-40 items-center gap-3">
                       <Avatar nombre={nombre} />
-                      <span className="truncate text-sm font-medium text-slate-700">{nombre}</span>
+                      <span className="break-words text-sm font-medium text-slate-700">{nombre}</span>
                     </div>
                     <div className="flex flex-shrink-0 items-center gap-2">
                       <select

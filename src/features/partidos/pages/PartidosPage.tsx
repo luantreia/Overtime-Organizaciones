@@ -16,6 +16,8 @@ import { useToken } from '../../../app/providers/AuthContext';
 // Eliminado: ModalCrearPartido (no se crean partidos desde esta página)
 import ModalAlineacionPartido from '../components/modals/ModalAlineacionPartido';
 import ModalInformacionPartido from '../components/modals/ModalInformacionPartido';
+import ModalCargarResultado from '../components/modals/ModalCargarResultado';
+import { faltaResultado } from '../utils/faltaResultado';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { listCompetenciasByOrganizacion } from '../../competencias/services/competenciasService';
 import { listTemporadasByCompetencia } from '../../competencias/services/temporadasService';
@@ -27,7 +29,7 @@ const VISTAS = [
   { id: 'calendario' as const, label: 'Calendario' },
 ];
 
-type ModalAbierto = { tipo: 'admin' | 'alineacion' | 'info'; partidoId: string } | null;
+type ModalAbierto = { tipo: 'admin' | 'alineacion' | 'info' | 'resultado'; partidoId: string } | null;
 
 const PartidosPage = () => {
   const token = useToken();
@@ -131,6 +133,7 @@ const PartidosPage = () => {
   }, [temporadaId]);
 
   const handleSeleccionar = (partidoId: string) => setModal({ tipo: 'admin', partidoId });
+  const partidoAbierto = modal?.tipo === 'resultado' ? todos.find((p) => p.id === modal.partidoId) : undefined;
   const handleAbrirAlineacion = (partidoId: string) => setModal({ tipo: 'alineacion', partidoId });
   const handleAbrirInformacion = (partidoId: string) => setModal({ tipo: 'info', partidoId });
 
@@ -211,6 +214,19 @@ const PartidosPage = () => {
         </div>
       </section>
 
+      {partidoAbierto ? (
+        <ModalCargarResultado
+          partido={partidoAbierto}
+          onClose={cerrarModal}
+          onEstadisticas={() => handleSeleccionar(partidoAbierto.id)}
+          onGuardado={() => {
+            cerrarModal();
+            addToast({ type: 'success', title: 'Resultado guardado' });
+            void refreshPartidos();
+          }}
+        />
+      ) : null}
+
       {modal?.tipo === 'admin' ? (
         <ModalPartidoAdmin
           partidoId={modal.partidoId}
@@ -289,12 +305,12 @@ const PartidosPage = () => {
                         ) : null}
                         <button
                           type="button"
-                          onClick={() => handleSeleccionar(partido.id)}
+                          onClick={() => (permisos?.gestiona(partido.competencia?.id ?? competenciaId) && faltaResultado(partido) ? setModal({ tipo: 'resultado', partidoId: partido.id }) : handleSeleccionar(partido.id))}
                           className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700"
                         >
                           {!permisos?.gestiona(partido.competencia?.id ?? competenciaId)
                             ? 'Estadísticas'
-                            : partido.resultado ? 'Ver resultado' : 'Cargar resultado'}
+                            : faltaResultado(partido) ? 'Cargar resultado' : 'Ver resultado'}
                         </button>
                       </>
                     }

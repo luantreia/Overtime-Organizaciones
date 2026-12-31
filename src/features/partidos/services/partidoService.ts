@@ -326,9 +326,9 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
     videoUrl: (partido as any).videoUrl,
   };
 
-  const tieneMarcador = (partido.marcadorLocal !== undefined && partido.marcadorLocal !== null)
-    || (partido.marcadorVisitante !== undefined && partido.marcadorVisitante !== null);
-  if (estado === 'finalizado' || tieneMarcador) {
+  // Sin jugar, el servidor manda 0 a 0: eso no es un resultado.
+  const tieneMarcador = !!partido.marcadorLocal || !!partido.marcadorVisitante;
+  if (estado === 'finalizado' || estado === 'en_juego' || tieneMarcador) {
     mapped.resultado = {
       puntosEquipo,
       puntosRival,

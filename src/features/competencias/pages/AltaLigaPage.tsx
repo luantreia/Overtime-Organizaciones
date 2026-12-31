@@ -194,8 +194,8 @@ function Final({ r, b }: { r: ResultadoAlta; b: Borrador }) {
         {r.partidos ? <Hecho>{s(r.partidos, 'partido armado', 'partidos armados')}, con fecha a confirmar.</Hecho> : null}
       </ul>
       {r.partidos ? (
-        <Link to={`/partidos?competencia=${r.competenciaId}&temporada=${r.temporadaId}`} className="inline-flex min-h-[2.75rem] items-center text-sm font-semibold text-brand-700 underline">
-          Ponerles día y sede
+        <Link to="/jornadas" className="inline-flex min-h-[2.75rem] items-center text-sm font-semibold text-brand-700 underline">
+          Armar la primera jornada
         </Link>
       ) : (
         <p className="text-sm text-slate-600">Cuando estén todos los equipos, entrá a la liga y tocá «Generar fixture».</p>

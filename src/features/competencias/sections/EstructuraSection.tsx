@@ -535,11 +535,11 @@ export default function EstructuraSection(props: Props) {
                           className="flex cursor-pointer items-center justify-between px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
                           {...accionable(() => toggleFase(f._id))}
                         >
-                          <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
                             <span className="shrink-0 text-muted">
                               {isExpanded ? <IconChevronDown /> : <IconChevronRight />}
                             </span>
-                            <span className="truncate font-semibold text-slate-900">{f.nombre ?? 'Fase'}</span>
+                            <span className="min-w-0 break-words font-semibold text-slate-900">{f.nombre ?? 'Fase'}</span>
                             <span className={`shrink-0 rounded border px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wider ${tipoBadgeClass(f.tipo)}`}>
                               {f.tipo || 'otro'}
                             </span>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import ConfirmModal from '../../../shared/components/ConfirmModal/ConfirmModal';
+import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 
 type Props = {
   isOpen: boolean;
@@ -40,11 +40,42 @@ export default function CrearFaseModal({ isOpen, onClose, onSubmit }: Props) {
   const [errorNombre, setErrorNombre] = useState(false);
   const ayudaTipo = TIPOS.find((t) => t.valor === tipo)?.ayuda;
 
+  const crear = async () => {
+    if (!nombre.trim()) { setErrorNombre(true); return; }
+    setSaving(true);
+    try {
+      await onSubmit({
+        nombre,
+        descripcion: descripcion || undefined,
+        tipo: tipo || undefined,
+        orden,
+        fechaInicio: fechaInicio || undefined,
+        fechaFin: fechaFin || undefined,
+        numeroClasificados: numeroClasificados ? Number(numeroClasificados) : undefined,
+        faseOrigenA: faseOrigenA || undefined,
+        faseOrigenB: faseOrigenB || undefined,
+      });
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <ConfirmModal
+    <ModalBase
       isOpen={isOpen}
+      onClose={onClose}
       title="Crear fase"
-      message={
+      size="md"
+      bodyClassName="p-4 sm:p-5"
+      contentClassName="pt-2"
+      footer={
+        <div className="flex justify-end gap-2 pb-1">
+          <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
+          <button type="button" disabled={saving} onClick={() => void crear()} className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">{saving ? 'Creando…' : 'Crear'}</button>
+        </div>
+      }
+    >
         <div className="space-y-3">
           <div>
             <label htmlFor="crearfasemodal-nombre" className="mb-1 block text-xs font-medium text-slate-600">Nombre</label>
@@ -61,10 +92,6 @@ export default function CrearFaseModal({ isOpen, onClose, onSubmit }: Props) {
             </div>
             <div className="md:col-span-2 self-end pb-2 text-xs text-slate-600">{ayudaTipo ?? 'El formato define si hay tabla de posiciones, llave o partidos sueltos.'}</div>
             <div>
-              <label htmlFor="crearfasemodal-orden" className="mb-1 block text-xs font-medium text-slate-600">Orden</label>
-              <input id="crearfasemodal-orden" type="number" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={orden} onChange={(e)=>setOrden(Number(e.target.value))} />
-            </div>
-            <div>
               <label htmlFor="crearfasemodal-fecha-inicio" className="mb-1 block text-xs font-medium text-slate-600">Fecha inicio</label>
               <input id="crearfasemodal-fecha-inicio" type="date" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={fechaInicio} onChange={(e)=>setFechaInicio(e.target.value)} />
             </div>
@@ -72,48 +99,35 @@ export default function CrearFaseModal({ isOpen, onClose, onSubmit }: Props) {
               <label htmlFor="crearfasemodal-fecha-fin" className="mb-1 block text-xs font-medium text-slate-600">Fecha fin</label>
               <input id="crearfasemodal-fecha-fin" type="date" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={fechaFin} onChange={(e)=>setFechaFin(e.target.value)} />
             </div>
+            {tipo === 'grupo' ? (
             <div>
-              <label htmlFor="crearfasemodal-clasificados-solo-grupo" className="mb-1 block text-xs font-medium text-slate-600"># Clasificados (solo Grupo)</label>
+              <label htmlFor="crearfasemodal-clasificados-solo-grupo" className="mb-1 block text-xs font-medium text-slate-600">Cuántos clasifican por grupo</label>
               <input id="crearfasemodal-clasificados-solo-grupo" type="number" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={numeroClasificados} onChange={(e)=>setNumeroClasificados(e.target.value)} />
             </div>
+            ) : null}
+          </div>
+          <details>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-700">Más opciones</summary>
+            <div className="grid gap-2 md:grid-cols-3">
             <div>
-              <label htmlFor="crearfasemodal-fase-origen-a-opcional" className="mb-1 block text-xs font-medium text-slate-600">Fase Origen A (opcional)</label>
+              <label htmlFor="crearfasemodal-orden" className="mb-1 block text-xs font-medium text-slate-600">Orden</label>
+              <input id="crearfasemodal-orden" type="number" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={orden} onChange={(e)=>setOrden(Number(e.target.value))} />
+            </div>
+            <div>
+              <label htmlFor="crearfasemodal-fase-origen-a-opcional" className="mb-1 block text-xs font-medium text-slate-600">Fase de origen A</label>
               <input id="crearfasemodal-fase-origen-a-opcional" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={faseOrigenA} onChange={(e)=>setFaseOrigenA(e.target.value)} />
             </div>
             <div>
-              <label htmlFor="crearfasemodal-fase-origen-b-opcional" className="mb-1 block text-xs font-medium text-slate-600">Fase Origen B (opcional)</label>
+              <label htmlFor="crearfasemodal-fase-origen-b-opcional" className="mb-1 block text-xs font-medium text-slate-600">Fase de origen B</label>
               <input id="crearfasemodal-fase-origen-b-opcional" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" value={faseOrigenB} onChange={(e)=>setFaseOrigenB(e.target.value)} />
             </div>
-          </div>
-          <div>
+            </div>
+          <div className="mt-2">
             <label htmlFor="crearfasemodal-descripcion" className="mb-1 block text-xs font-medium text-slate-600">Descripción</label>
             <textarea id="crearfasemodal-descripcion" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" rows={2} value={descripcion} onChange={(e)=>setDescripcion(e.target.value)} />
           </div>
-        </div> as any
-      }
-      confirmLabel={saving ? 'Creando…' : 'Crear'}
-      variant="primary"
-      onConfirm={async () => {
-        if (!nombre.trim()) { setErrorNombre(true); return; }
-        setSaving(true);
-        try {
-          await onSubmit({
-            nombre,
-            descripcion: descripcion || undefined,
-            tipo: (tipo || undefined) as any,
-            orden,
-            fechaInicio: fechaInicio || undefined,
-            fechaFin: fechaFin || undefined,
-            numeroClasificados: numeroClasificados ? Number(numeroClasificados) : undefined,
-            faseOrigenA: faseOrigenA || undefined,
-            faseOrigenB: faseOrigenB || undefined,
-          });
-          onClose();
-        } finally {
-          setSaving(false);
-        }
-      }}
-      onCancel={onClose}
-    />
+          </details>
+        </div>
+    </ModalBase>
   );
 }

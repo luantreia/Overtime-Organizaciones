@@ -1023,7 +1023,7 @@ export default function GestionParticipantesFaseModal({
   };
 
   const contenido = (
-    <div className="max-h-[80vh] overflow-y-auto">
+    <div>
       {notice ? (
         <div className="sticky top-0 z-20 mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 font-medium shadow-sm animate-in fade-in slide-in-from-top-2">
           {notice}
@@ -1063,19 +1063,19 @@ export default function GestionParticipantesFaseModal({
       <div className="mb-6 flex gap-1 rounded-xl bg-slate-100 p-1">
         <button
           onClick={() => setActiveTab('participantes')}
-          className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-bold transition-all ${activeTab === 'participantes' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+          className={`min-w-0 flex-1 rounded-lg px-1 py-2.5 text-xs font-bold sm:px-4 sm:text-sm transition-all ${activeTab === 'participantes' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
         >
           Participantes
         </button>
         <button
           onClick={() => setActiveTab('partidos')}
-          className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-bold transition-all ${activeTab === 'partidos' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+          className={`min-w-0 flex-1 rounded-lg px-1 py-2.5 text-xs font-bold sm:px-4 sm:text-sm transition-all ${activeTab === 'partidos' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
         >
           Calendario
         </button>
         <button
           onClick={() => setActiveTab('configuracion')}
-          className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-bold transition-all ${activeTab === 'configuracion' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+          className={`min-w-0 flex-1 rounded-lg px-1 py-2.5 text-xs font-bold sm:px-4 sm:text-sm transition-all ${activeTab === 'configuracion' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
         >
           Configuración
         </button>

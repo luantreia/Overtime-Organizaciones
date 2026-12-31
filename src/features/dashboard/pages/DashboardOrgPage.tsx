@@ -26,6 +26,7 @@ const DashboardOrgPage = () => {
 
   const [partidosPendientes, setPartidosPendientes] = useState<PartidoPendiente[]>([]);
   const [partidosProximos, setPartidosProximos] = useState<Partido[]>([]);
+  const [sinFecha, setSinFecha] = useState(0);
   const [huecos, setHuecos] = useState<HuecoDato[]>([]);
   const [progresoTemporadas, setProgresoTemporadas] = useState<ProgresoTemporada[]>([]);
   const [solicitudesPendientes, setSolicitudesPendientes] = useState<ISolicitudEdicion[]>([]);
@@ -90,6 +91,7 @@ const DashboardOrgPage = () => {
     if (competencias.length === 0) {
       setPartidosPendientes([]);
       setPartidosProximos([]);
+      setSinFecha(0);
       setHuecos([]);
       setProgresoTemporadas([]);
       return;
@@ -115,12 +117,18 @@ const DashboardOrgPage = () => {
 
         const pendientes: PartidoPendiente[] = [];
         const proximos: Partido[] = [];
+        let porProgramar = 0;
         const huecosAcumulados: HuecoDato[] = [];
         const progresoAcumulado: ProgresoTemporada[] = [];
 
         for (const { competencia, detalle, partidos } of resultados) {
           for (const p of partidos) {
             if (p.estado !== 'programado' && p.estado !== 'en_juego' && p.estado !== 'suspendido') continue;
+            // Su fecha es provisoria: ni está por venir ni está atrasado. Sin rivales definidos (una final), todavía no toca.
+            if (p.fechaAConfirmar) {
+              if (p.equipoLocal && p.equipoVisitante) porProgramar += 1;
+              continue;
+            }
             const fechaPartido = cuandoSeJuega(p);
             if (!fechaPartido) continue;
             // Sin hora cargada, recién está pendiente cuando terminó el día.
@@ -232,6 +240,7 @@ const DashboardOrgPage = () => {
 
         setPartidosPendientes(pendientes);
         setPartidosProximos(proximos);
+        setSinFecha(porProgramar);
         setHuecos(huecosAcumulados);
         setProgresoTemporadas(progresoAcumulado);
       } finally {
@@ -291,6 +300,7 @@ const DashboardOrgPage = () => {
         solicitudesPendientes={solicitudesPendientes}
         solicitudesPendientesCount={solicitudesPendientesCount}
         huecos={huecos}
+        sinFecha={sinFecha}
       />
 
       <ProximosPartidosSection loading={loadingResumen} partidos={partidosProximos} />

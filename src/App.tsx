@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './app/providers/AuthContext';
 import { ORGANIZACION_STORAGE_KEY } from './app/providers/OrganizacionContext';
 import InvitacionPage from './shared/features/staff/InvitacionPage';
@@ -28,11 +28,13 @@ import SedesOrgPage from './features/sedes/pages/SedesOrgPage';
 
 const App = () => {
   const { isAuthenticated, user } = useAuth();
+  // El marco de ingreso ocupa todo: sin márgenes y con el alto que deja la barra.
+  const enIngreso = /^\/(login|olvide-password|reset-password)/.test(useLocation().pathname);
   return (
     <div className="flex min-h-dvh flex-col bg-slate-50 pb-[var(--alto-barra-inferior,0px)]">
       <Navbar />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-8">
+      <main className={enIngreso ? 'flex flex-1 flex-col [&>.min-h-dvh]:min-h-0 [&>.min-h-dvh]:flex-1' : 'mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-8'}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/olvide-password" element={<OlvidePasswordPage />} />
