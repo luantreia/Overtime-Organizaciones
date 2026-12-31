@@ -12,7 +12,7 @@ type Tab = 'general' | 'estructura' | 'partidos' | 'videos' | 'ranked';
 
 const ETIQUETAS: Record<Tab, string> = {
   general: 'General',
-  estructura: 'Temporadas/Fases',
+  estructura: 'Fases',
   partidos: 'Partidos',
   videos: 'Videos',
   ranked: 'Ranked',
@@ -29,11 +29,11 @@ const CompetenciaDetallePage = () => {
   const filtros = useFiltrosURL<'tab'>();
 
   const tabs: Tab[] = [
-    ...(detalle.esAdmin ? ['general' as const] : []),
     'estructura',
     'partidos',
     ...(detalle.puedeVideos ? ['videos' as const] : []),
     ...(detalle.datos.rankedEnabled ? ['ranked' as const] : []),
+    ...(detalle.esAdmin ? ['general' as const] : []),
   ];
   const pedida = filtros.get('tab') as Tab;
   const tab: Tab = tabs.includes(pedida) ? pedida : 'estructura';
@@ -51,27 +51,24 @@ const CompetenciaDetallePage = () => {
   const nombre = detalle.datos.nombre || 'Competencia';
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-col gap-2">
-        <nav className="text-xs text-slate-500">
-          <Link className="hover:underline" to="/competencias">Competencias</Link>
-          <span> / </span>
-          <span className="text-slate-700 font-medium">{nombre}</span>
-        </nav>
-        <h1 className="text-2xl font-semibold text-slate-900">{nombre}</h1>
-        <p className="text-sm text-slate-500">Administración y estructura</p>
+    <div className="-my-3 flex flex-1 flex-col gap-3 sm:-my-4">
+      <header>
+        <div className="flex items-center gap-2">
+          <Link to="/competencias" aria-label="Volver a Competencias" className="-ml-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl text-slate-700 hover:bg-slate-100">←</Link>
+          <h1 className="line-clamp-2 min-w-0 break-words text-lg font-semibold leading-tight text-slate-900 sm:text-xl">{nombre}</h1>
+        </div>
         <Tabs
           aria-label="Secciones de la competencia"
           idBase="competencia"
           size="sm"
-          className="mt-2 pb-2 scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0"
+          className="mt-1 scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0 [&>button]:min-h-11"
           items={tabs.map((t) => ({ id: t, label: ETIQUETAS[t] }))}
           value={tab}
           onChange={setTab}
         />
       </header>
 
-      <TabPanel idBase="competencia" id={tab}>
+      <TabPanel idBase="competencia" id={tab} className="flex flex-1 flex-col">
         {tab === 'general' ? <GeneralTab competenciaId={competenciaId} detalle={detalle} /> : null}
         {tab === 'estructura' ? <EstructuraTab competenciaId={competenciaId} detalle={detalle} /> : null}
         {tab === 'partidos' ? <PartidosTab competenciaId={competenciaId} detalle={detalle} /> : null}

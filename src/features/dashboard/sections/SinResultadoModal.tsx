@@ -1,7 +1,7 @@
 import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 import { formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import type { Partido } from '../../../types';
-import { rivales } from '../utils/queSigue';
+import { rivales } from '../../partidos/utils/faltaResultado';
 
 /** Varios partidos sin resultado: se elige cuál cargar. */
 export default function SinResultadoModal({ partidos, onElegir, onCerrar }: { partidos: Partido[]; onElegir: (p: Partido) => void; onCerrar: () => void }) {

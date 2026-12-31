@@ -16,6 +16,7 @@ import { VisualBracket } from '../components/VisualBracket';
 import { getPartidosPorFase } from '../../partidos/services/partidoService';
 import type { Partido } from '../../../types';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
+import { BTN_SEC, SELECTOR } from '../../jornadas/estilos';
 import { accionable } from '../../../shared/utils/accionable';
 import HelpBadge from '../../../shared/components/HelpBadge/HelpBadge';
 
@@ -223,6 +224,15 @@ export default function EstructuraSection(props: Props) {
   // Desde Inicio se llega a una fase puntual (?fase=): se abre sola.
   const fasePedida = searchParams.get('fase');
   useEffect(() => { if (fasePedida) setExpandedFases(prev => ({ ...prev, [fasePedida]: true })); }, [fasePedida]);
+  // Al entrar a una temporada queda abierta la fase que se está jugando.
+  const abiertasPara = useRef('');
+  useEffect(() => {
+    const suyas = t ? fasesPorTemporada[t._id] ?? [] : [];
+    if (!t || !suyas.length || abiertasPara.current === t._id) return;
+    abiertasPara.current = t._id;
+    const actual = suyas.find((f) => f.estado !== 'finalizada') ?? suyas[suyas.length - 1];
+    if (!suyas.some((f) => f._id === fasePedida)) setExpandedFases((prev) => ({ ...prev, [actual._id]: true }));
+  }, [t, fasesPorTemporada, fasePedida]);
   const toggleFase = (faseId: string) =>
     setExpandedFases(prev => ({ ...prev, [faseId]: !prev[faseId] }));
 
@@ -257,7 +267,7 @@ export default function EstructuraSection(props: Props) {
     if (!t || fixtureListo === null) return null;
     const equiposCount = (participacionesTemporadaPorId[t._id] || []).length;
     const fasesCount = (fasesPorTemporada[t._id] || []).length;
-    if (equiposCount === 0) return 'Siguiente: inscribí equipos con «Gestionar equipos de la temporada». Cada equipo tiene que aceptar la invitación y estar verificado, así que puede tardar.';
+    if (equiposCount === 0) return 'Siguiente: inscribí equipos en «Equipos». Cada equipo tiene que aceptar la invitación y estar verificado, así que puede tardar.';
     if (fasesCount === 0) return 'Siguiente: creá una fase con «Nueva fase». Para un todos contra todos, elegí el formato Liga.';
     if (!fixtureListo) return 'Siguiente: abrí la fase, sumá los equipos y tocá «Generar Fixture Automático».';
     return null;
@@ -323,62 +333,26 @@ export default function EstructuraSection(props: Props) {
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <>
-      {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-start gap-2">
-          <h2 className="text-lg font-semibold text-slate-900">Temporadas y fases</h2>
-          <HelpBadge label="Qué es una temporada y una fase">
-            <p><strong>Competencia</strong>: tu liga o torneo (ej. Liga Metropolitana).</p>
-            <p className="mt-1"><strong>Temporada</strong>: cada edición, con sus equipos inscriptos (ej. 2026).</p>
-            <p className="mt-1"><strong>Fase</strong>: cada etapa de la temporada, con su formato: liga, grupos o playoff (ej. fase regular y después playoffs).</p>
-            <p className="mt-1">El fixture se genera dentro de cada fase.</p>
-          </HelpBadge>
-        </div>
-        {esAdmin ? (
-          <Link
-            to={`/competencias/nueva?liga=${competenciaId}`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 transition-colors"
-          >
-            <IconPlus />
-            Nueva temporada
-          </Link>
+      {/* ── Temporada ──────────────────────────────────────────────────── */}
+      <div className="flex items-center gap-2">
+        {sortedTemporadas.length > 1 ? (
+          <select aria-label="Temporada" value={t?._id ?? ''} onChange={(e) => setSelectedTemporadaId(e.target.value)} className={`${SELECTOR} min-w-0 max-w-xs flex-1 font-semibold`}>
+            {sortedTemporadas.map((temp) => <option key={temp._id} value={temp._id}>{temp.nombre}{temp.estado === 'finalizada' ? ' (finalizada)' : ''}</option>)}
+          </select>
+        ) : <h2 className="min-w-0 break-words text-base font-semibold text-slate-900">{t ? `Temporada ${t.nombre}` : 'Temporadas'}</h2>}
+        <HelpBadge label="Qué es una temporada y una fase">
+          <p><strong>Competencia</strong>: tu liga o torneo (ej. Liga Metropolitana).</p>
+          <p className="mt-1"><strong>Temporada</strong>: cada edición, con sus equipos inscriptos (ej. 2026).</p>
+          <p className="mt-1"><strong>Fase</strong>: cada etapa de la temporada, con su formato: liga, grupos o playoff (ej. fase regular y después playoffs).</p>
+          <p className="mt-1">Los partidos se sortean dentro de cada fase.</p>
+        </HelpBadge>
+        {esAdmin && t ? (
+          <Link to={`/competencias/nueva?liga=${competenciaId}`} className={`${BTN_SEC} ml-auto shrink-0 whitespace-nowrap px-3`}>Nueva temporada</Link>
         ) : null}
       </div>
 
-      {/* ── Temporada tabs ──────────────────────────────────────────────── */}
-      {sortedTemporadas.length > 0 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
-          {sortedTemporadas.map(temp => {
-            const isActive = (selectedTemporadaId ?? sortedTemporadas[0]?._id) === temp._id;
-            return (
-              <button
-                key={temp._id}
-                type="button"
-                onClick={() => setSelectedTemporadaId(temp._id)}
-                className={`rounded-lg px-3 py-1.5 text-sm whitespace-nowrap transition-colors ${
-                  isActive
-                    ? 'bg-brand-100 text-brand-700 font-semibold'
-                    : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {temp.ganador && <span className="mr-1 text-amber-500">★</span>}
-                {temp.nombre}
-                {temp.fechaInicio && (
-                  <span className="ml-1.5 text-[11px] opacity-60">
-                    {new Date(temp.fechaInicio).getFullYear()}
-                  </span>
-                )}
-                {temp.estado === 'finalizada' && (
-                  <span className="ml-1.5 text-[11px] opacity-60">· fin.</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {/* ── Content ─────────────────────────────────────────────────────── */}
-      <section className="mt-4">
+      <section className="mt-3">
         {loading ? (
           <div className="py-10 text-center text-sm text-muted">Cargando…</div>
         ) : !t ? (
@@ -405,32 +379,26 @@ export default function EstructuraSection(props: Props) {
           /* ── Temporada card ───────────────────────────────────────────── */
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-            {/* Stepper */}
-            <div className="border-b border-slate-100 bg-slate-50/60 px-6 py-3.5">
-              <div className="flex items-center gap-2 sm:gap-5 overflow-x-auto scrollbar-hide">
-                {stepperSteps.map((step, idx) => (
-                  <div key={step.label} className="flex items-center gap-2 shrink-0">
-                    <div className={`flex h-5 w-5 items-center justify-center rounded-full ${
-                      step.done ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-muted'
-                    }`}>
-                      {step.done ? <IconCheck /> : <span className="text-2xs font-bold">{idx + 1}</span>}
-                    </div>
-                    <span className={`text-xs whitespace-nowrap ${step.done ? 'font-medium text-slate-700' : 'text-muted'}`}>
-                      {step.label}
-                    </span>
-                    {idx < stepperSteps.length - 1 && (
-                      <div className="ml-1 h-px w-5 shrink-0 bg-slate-200" />
-                    )}
-                  </div>
-                ))}
+            {/* Qué falta para armarla. Cuando está completa no se muestra. */}
+            {siguientePaso ? (
+              <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
+                <ol className="flex flex-wrap gap-x-4 gap-y-1">
+                  {stepperSteps.map((step, idx) => (
+                    <li key={step.label} className="flex items-center gap-1.5">
+                      <span className={`flex h-5 w-5 items-center justify-center rounded-full ${step.done ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                        {step.done ? <IconCheck /> : <span className="text-2xs font-bold">{idx + 1}</span>}
+                      </span>
+                      <span className={`text-xs ${step.done ? 'font-medium text-slate-700' : 'text-slate-600'}`}>{step.label}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-2 text-sm font-medium text-brand-700">{siguientePaso}</p>
               </div>
-              {siguientePaso ? <p className="mt-2 text-xs font-medium text-brand-700">{siguientePaso}</p> : null}
-            </div>
+            ) : null}
 
             {/* Temporada info */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <h3 className="text-base font-bold text-slate-900">{t.nombre}</h3>
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-1.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3">
                 {t.estado === 'finalizada' && (
                   <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                     Finalizada
@@ -447,26 +415,24 @@ export default function EstructuraSection(props: Props) {
                     {typeof t.ganador === 'string' ? 'Campeón asignado' : ((t.ganador as any).nombre ?? 'Campeón')}
                   </span>
                 )}
-                <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                  {(participacionesTemporadaPorId[t._id] || []).length} equipo{(participacionesTemporadaPorId[t._id] || []).length !== 1 ? 's' : ''}
-                </span>
                 <button
                   type="button"
                   disabled={!esAdmin}
                   onClick={() => setOpenGestionEquipos({ open: true, temporadaId: t._id })}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700 disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline disabled:opacity-50"
                 >
-                  <UsersIcon className="h-3.5 w-3.5" />
-                  Gestionar equipos de la temporada →
+                  <UsersIcon className="h-4 w-4" aria-hidden="true" />
+                  Equipos ({(participacionesTemporadaPorId[t._id] || []).length})
                 </button>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center">
                 <button
                   type="button"
                   disabled={!esAdmin}
                   title="Asignar campeón"
+                  aria-label="Asignar campeón"
                   onClick={() => openAsignarCampeon(t)}
-                  className={`rounded-lg p-1.5 transition-colors disabled:opacity-40 ${
+                  className={`inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors disabled:opacity-40 ${
                     t.ganador
                       ? 'text-amber-500 hover:bg-amber-50'
                       : 'text-muted hover:bg-slate-100 hover:text-slate-600'
@@ -478,6 +444,7 @@ export default function EstructuraSection(props: Props) {
                   type="button"
                   disabled={!esAdmin}
                   title="Editar temporada"
+                  aria-label="Editar temporada"
                   onClick={() => {
                     setEditandoTemporada(t);
                     setNuevoNombreTemporada(t.nombre);
@@ -485,7 +452,7 @@ export default function EstructuraSection(props: Props) {
                     setEditFechaFin(t.fechaFin ? t.fechaFin.slice(0, 10) : '');
                     setEditEstado(t.estado || 'en_creacion');
                   }}
-                  className="rounded-lg p-1.5 text-muted transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-40"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-40"
                 >
                   <IconPencil />
                 </button>
@@ -493,8 +460,9 @@ export default function EstructuraSection(props: Props) {
                   type="button"
                   disabled={!esAdmin}
                   title="Eliminar temporada"
+                  aria-label="Eliminar temporada"
                   onClick={() => onEliminarTemporada(t)}
-                  className="rounded-lg p-1.5 text-muted transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
                 >
                   <IconTrash />
                 </button>
@@ -504,14 +472,14 @@ export default function EstructuraSection(props: Props) {
             {esAdminOrganizacion ? <GestionAnfitriona temporadaId={t._id} /> : null}
 
             {/* Fases */}
-            <div className="px-6 py-5">
-              <div className="mb-4 flex items-center justify-between">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-muted">Fases</h4>
+            <div className="p-4 pt-2">
+              <div className="mb-1 flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-slate-700">Fases</h3>
                 <button
                   type="button"
                   disabled={!esAdmin}
                   onClick={() => setOpenCrearFase({ open: true, temporadaId: t._id })}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-700 hover:underline disabled:opacity-50"
                 >
                   <IconPlus />
                   Nueva fase
@@ -535,7 +503,7 @@ export default function EstructuraSection(props: Props) {
 
                         {/* Fase header */}
                         <div
-                          className="flex cursor-pointer items-center justify-between px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+                          className="flex cursor-pointer items-center justify-between py-1 pl-3 pr-1 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
                           {...accionable(() => toggleFase(f._id))}
                         >
                           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -561,8 +529,9 @@ export default function EstructuraSection(props: Props) {
                               type="button"
                               disabled={!esAdmin}
                               title="Editar fase"
+                              aria-label="Editar fase"
                               onClick={() => onEditarFase(f, t._id)}
-                              className="rounded-lg p-1.5 text-muted transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-40"
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-40"
                             >
                               <IconPencil />
                             </button>
@@ -570,8 +539,9 @@ export default function EstructuraSection(props: Props) {
                               type="button"
                               disabled={!esAdmin}
                               title="Eliminar fase"
+                              aria-label="Eliminar fase"
                               onClick={() => onEliminarFase(f, t._id)}
-                              className="rounded-lg p-1.5 text-muted transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
                             >
                               <IconTrash />
                             </button>
@@ -580,15 +550,15 @@ export default function EstructuraSection(props: Props) {
 
                         {/* Fase expanded */}
                         {isExpanded && (
-                          <div className="space-y-4 border-t border-slate-100 bg-white px-4 py-4">
+                          <div className="space-y-2 border-t border-slate-100 bg-white px-3 pb-3 pt-1">
 
                             {/* Actions row */}
-                            <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center justify-between gap-x-3">
                               <button
                                 type="button"
                                 disabled={!esAdmin}
                                 onClick={() => setOpenGestionParticipantesFase({ open: true, fase: f, temporadaId: t._id })}
-                                className="text-xs font-semibold text-brand-600 hover:text-brand-700 disabled:opacity-50"
+                                className="min-h-11 text-sm font-semibold text-brand-700 hover:underline disabled:opacity-50"
                               >
                                 Gestionar fase →
                               </button>
@@ -598,7 +568,7 @@ export default function EstructuraSection(props: Props) {
                                   <button
                                     type="button"
                                     onClick={() => setConfirmReabrirFase({ fase: f, temporadaId: t._id })}
-                                    className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-700 transition-colors hover:bg-amber-100"
+                                    className="min-h-11 text-sm font-semibold text-amber-800 hover:underline"
                                   >
                                     Reabrir para corregir
                                   </button>
@@ -606,7 +576,7 @@ export default function EstructuraSection(props: Props) {
                                   <button
                                     type="button"
                                     onClick={() => setConfirmFinalizarFase({ fase: f, temporadaId: t._id })}
-                                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700 transition-colors hover:bg-emerald-100"
+                                    className="min-h-11 text-sm font-semibold text-slate-700 hover:underline"
                                   >
                                     Finalizar y clasificar
                                   </button>

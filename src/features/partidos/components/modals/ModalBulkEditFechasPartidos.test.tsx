@@ -29,3 +29,11 @@ it('cambiar sólo el día conserva la hora de cada partido', async () => {
 it('cambiar sólo la hora conserva el día de cada partido', async () => {
   expect(await aplicar('Hora', '20:00')).toEqual([['2026-11-21', '20:00'], ['2026-11-22', '20:00']]);
 });
+
+it('numera los elegidos dentro de su liga', async () => {
+  render(<ModalBulkEditFechasPartidos isOpen partidos={partidos} onClose={() => {}} onUpdated={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Seleccionar todos' }));
+  fireEvent.change(screen.getByLabelText('Número de fecha'), { target: { value: '2' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios' }));
+  await waitFor(() => expect(actualizarPartido).toHaveBeenCalledWith('p2', { jornada: 'Fecha 2' }));
+});

@@ -3,12 +3,11 @@ import type { Partido } from '../../../types';
 import type { BackendCompetencia, BackendCompetenciaDetalleCompleto } from '../../competencias/services/competenciasService';
 import type { ListaJornadas, ResumenJornada } from '../../jornadas/jornadasService';
 import { cuandoSeJuega, porMomento } from '../../partidos/utils/cuandoSeJuega';
+import { faltaCargar, rivales } from '../../partidos/utils/faltaResultado';
 import type { ProgresoTemporada } from '../sections/ProgresoTemporadasSection';
 
 const HORA = 3600000;
 const DIA = 24 * HORA;
-/** Antes de esto puede estar jugándose todavía. */
-const DURA = 2 * HORA;
 /** Con cuánta anticipación conviene tener los árbitros. */
 const ANTICIPO = 14 * DIA;
 
@@ -29,16 +28,7 @@ const lista = (nombres: string[]) => {
 };
 const mismoDia = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 const diaDe = (j: ResumenJornada) => `Jornada del ${new Date(j.fechaInicio).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}`;
-export const rivales = (p: Partido) => `${p.equipoLocal?.nombre ?? p.localNombre ?? 'Local'} vs ${p.equipoVisitante?.nombre ?? p.visitanteNombre ?? 'Visitante'}`;
 const cerrado = (p: Partido) => p.estado === 'finalizado' || p.estado === 'cancelado';
-
-/** Ya se tendría que haber jugado y nadie cargó cuánto salió. */
-function faltaCargar(p: Partido, ahora: Date): boolean {
-  if ((p.estado !== 'programado' && p.estado !== 'en_juego') || p.fechaAConfirmar) return false;
-  const cuando = cuandoSeJuega(p);
-  // Sin hora, recién falta cuando terminó el día.
-  return !!cuando && +cuando + (p.hora ? DURA : DIA) < +ahora;
-}
 
 export function queSigue({ datos, jornadas, solicitudes, ahora }: Entrada) {
   const propias = datos.filter((d) => d.gestiona);

@@ -65,6 +65,8 @@ type PartidoUpdatePayload = {
   categoria?: string;
   competencia?: string | BackendCompetencia;
   etapa?: string;
+  /** «Fecha 2» de su competencia. */
+  jornada?: string;
   posicionBracket?: number;
   videoUrl?: string;
 };
@@ -191,6 +193,7 @@ type BackendPartido = {
   marcadorVisitante?: number;
   estado?: PartidoEstado;
   etapa?: PartidoEtapa | null;
+  jornada?: string | null;
 };
 
 const mapCompetencia = (data?: BackendPartido['competencia']): Competencia | undefined => {
@@ -302,6 +305,7 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
     competencia,
     faseId: typeof partido.fase === 'string' ? partido.fase : partido.fase?._id,
     etapa: partido.etapa,
+    fechaLiga: partido.jornada && /fecha \d|\d.{0,3} fecha/i.test(partido.jornada) ? partido.jornada : undefined,
     localNombre: local?.nombre,
     visitanteNombre: visitante?.nombre,
     grupo: (partido as any).grupo ?? null,

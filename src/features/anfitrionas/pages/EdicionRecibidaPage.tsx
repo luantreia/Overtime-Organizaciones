@@ -17,7 +17,7 @@ export default function EdicionRecibidaPage() {
   const { organizacionSeleccionada } = useOrganizacion();
   const { addToast } = useToast();
   const navigate = useNavigate();
-  const filtros = useFiltrosURL<'categoria' | 'fase' | 'estado'>();
+  const filtros = useFiltrosURL<'categoria' | 'fase'>();
   const [edicion, setEdicion] = useState<EdicionRecibida | null | undefined>(undefined);
   const [error, setError] = useState(false);
   const [partidos, setPartidos] = useState<Partido[]>([]);
@@ -60,10 +60,10 @@ export default function EdicionRecibidaPage() {
 
   const faseId = fases.some((f) => f._id === filtros.get('fase')) ? filtros.get('fase') : '';
   return (
-    <div className="space-y-4">
+    <div className="-my-3 flex flex-1 flex-col gap-3 sm:-my-4">
       <header className="flex flex-wrap items-start justify-between gap-x-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">{edicion.nombre}</h1>
+          <h1 className="text-xl font-semibold text-slate-900">{edicion.nombre}</h1>
           <p className="text-sm text-slate-600">Son anfitriones. La competencia es de {edicion.duenia.nombre}, que maneja los equipos y el formato.</p>
         </div>
         {organizacionSeleccionada.permisos?.esAdmin && edicion.abierta ? (
@@ -88,14 +88,13 @@ export default function EdicionRecibidaPage() {
       <PartidosSection
         anfitriona
         partidos={faseId ? partidos.filter((p) => p.faseId === faseId) : partidos}
-        filtroEstado={filtros.get('estado')}
-        setFiltroEstado={(v) => filtros.set({ estado: v })}
         temporadas={[]}
         fasesPorTemporada={{ [temporada._id]: fases }}
         selectedTemporadaId={temporada._id}
         selectedFaseId={faseId}
         setSelectedTemporadaId={() => {}}
         setSelectedFaseId={(v) => filtros.set({ fase: v })}
+        onLimpiar={() => filtros.set({ fase: null })}
         onRefresh={() => void cargarPartidos()}
         puedeGestionar={temporada.abierta}
         puedeStats={temporada.abierta}

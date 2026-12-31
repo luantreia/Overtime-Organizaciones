@@ -210,6 +210,8 @@ export interface Partido {
   avanzaGanadorA?: { partido?: string; slot: 'local' | 'visitante' } | null;
   /** Al guardar un resultado: por qué el ganador no pasó de ronda. */
   avisoLlave?: string;
+  /** La tanda dentro de su competencia, p. ej. «Fecha 2». */
+  fechaLiga?: string;
   resultado?: {
     puntosEquipo: number;
     puntosRival: number;

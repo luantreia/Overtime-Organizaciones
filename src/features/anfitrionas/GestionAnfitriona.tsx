@@ -44,13 +44,13 @@ export default function GestionAnfitriona({ temporadaId }: { temporadaId: string
   const cerrar = () => { setAbierto(false); setError(null); boton.current?.focus(); };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 border-b border-slate-100 px-6 py-1 text-sm text-slate-700">
+    <div className="flex flex-wrap items-center gap-x-3 border-b border-slate-100 px-4 text-sm text-slate-700">
       <span>
         <strong className="font-semibold text-slate-900">Anfitriona:</strong>{' '}
-        {nombradas.length ? nombradas.map((n) => `${n.organizacion.nombre}${n.estado === 'pendiente' ? ' (falta que acepte)' : ''}`).join(', ') : 'la organizan ustedes'}
+        {nombradas.length ? nombradas.map((n) => `${n.organizacion.nombre}${n.estado === 'pendiente' ? ' (falta que acepte)' : ''}`).join(', ') : 'ustedes'}
       </span>
-      <button ref={boton} type="button" onClick={() => setAbierto(true)} className="min-h-[2.75rem] font-semibold text-brand-700 hover:underline">
-        {nombradas.length ? 'Cambiar' : 'Nombrar anfitriona'}
+      <button ref={boton} type="button" onClick={() => setAbierto(true)} aria-label={nombradas.length ? undefined : 'Nombrar anfitriona'} className="min-h-[2.75rem] font-semibold text-brand-700 hover:underline">
+        {nombradas.length ? 'Cambiar' : 'Nombrar'}
       </button>
       {abierto ? (
         <Overlay isOpen onClose={cerrar} title="Organización anfitriona"

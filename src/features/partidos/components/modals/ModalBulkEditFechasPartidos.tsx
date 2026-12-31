@@ -24,7 +24,7 @@ const ESTADOS: Array<{ value: Partido['estado']; label: string }> = [
 
 const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anfitriona = false }: ModalBulkEditFechasPartidosProps) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [etapa, setEtapa] = useState('');
+  const [numeroFecha, setNumeroFecha] = useState('');
   const [fecha, setFecha] = useState('');
   const [hora, setHora] = useState('');
   const { organizacionSeleccionada } = useOrganizacion();
@@ -41,7 +41,7 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
   useEffect(() => {
     if (isOpen) {
       setSelectedIds([]);
-      setEtapa('');
+      setNumeroFecha('');
       setFecha('');
       setHora('');
       setLugar(LUGAR_VACIO);
@@ -70,7 +70,7 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
     setSaving(true);
 
     const payload: Record<string, unknown> = {};
-    if (etapa.trim()) payload.etapa = etapa.trim();
+    if (Number(numeroFecha) > 0) payload.jornada = `Fecha ${Number(numeroFecha)}`;
     // Cargar la fecha desde la edición rápida la confirma.
     if (fecha) payload.fechaConfirmada = true;
     if (lugar.sede || lugar.ubicacion.trim()) Object.assign(payload, lugarParaGuardar(lugar));
@@ -173,7 +173,7 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
                       <p className="text-xs text-slate-500">
                         {partido.fechaAConfirmar ? 'Fecha a confirmar' : <>{partido.fecha} {partido.hora ? `· ${partido.hora}` : ''}</>} {partido.escenario ? `· ${partido.escenario}` : ''}
                       </p>
-                      {partido.etapa ? <p className="text-xs text-muted">{partido.etapa}</p> : null}
+                      {partido.fechaLiga || partido.etapa ? <p className="text-xs text-muted">{partido.fechaLiga ?? partido.etapa}</p> : null}
                     </div>
                   </label>
                 ))}
@@ -185,12 +185,14 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             {anfitriona ? null : <label className="block text-sm font-medium text-slate-700">
-              Nombre de fecha
+              Número de fecha
               <input
-                type="text"
-                value={etapa}
-                onChange={(e) => setEtapa(e.target.value)}
-                placeholder="Fecha 1"
+                type="number"
+                min="1"
+                step="1"
+                value={numeroFecha}
+                onChange={(e) => setNumeroFecha(e.target.value)}
+                placeholder="No cambiar"
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
               />
             </label>}
