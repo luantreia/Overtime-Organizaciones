@@ -162,7 +162,7 @@ export default function FormularioActividad({ organizacionId, actividad, onCerra
           <div>
             <label htmlFor={`${id}-tipo`} className={ETIQUETA}>Tipo</label>
             <select id={`${id}-tipo`} value={v.tipo} onChange={(e) => poner({ tipo: e.target.value as TipoActividad })} className={CAMPO}>
-              {TIPOS.map((t) => <option key={t.valor} value={t.valor}>{t.texto}</option>)}
+              {TIPOS.filter((t) => t.valor !== 'jornada' || actividad?.tipo === 'jornada').map((t) => <option key={t.valor} value={t.valor}>{t.texto}</option>)}
             </select>
           </div>
           <div>

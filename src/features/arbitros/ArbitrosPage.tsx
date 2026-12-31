@@ -146,7 +146,7 @@ const ArbitrosPage = () => {
             {datos.hayMas && <p className="mt-2 text-sm text-slate-600">Se muestran los {datos.partidos.length} más cercanos.</p>}
             {datos.sinFecha > 0 && (
               <p className="mt-2 text-sm text-slate-600">
-                Hay {datos.sinFecha} {datos.sinFecha === 1 ? 'partido sin fecha' : 'partidos sin fecha'}. <Link to="/partidos" className="font-semibold text-brand-700 underline">Ponerles día</Link>
+                Hay {datos.sinFecha} {datos.sinFecha === 1 ? 'partido sin fecha' : 'partidos sin fecha'}. <Link to="/jornadas" className="font-semibold text-brand-700 underline">Armar una jornada</Link>
               </p>
             )}
           </section>

@@ -25,7 +25,7 @@ export default function SorteoEquipos({ faseId, conRegla }: { faseId: string; co
       {conRegla ? (
         <>
           <p className="mt-1 text-sm text-slate-600">
-            Le toca a equipos que no juegan a esa hora, repartido parejo. Conviene sortear con las fechas puestas: así elige a los que ya van ese día.
+            Le toca a equipos que tienen gente libre a esa hora, repartido parejo. Conviene sortear con las fechas puestas: así elige a los que ya van ese día.
           </p>
           <label className="mt-2 flex min-h-11 items-center gap-3 text-sm text-slate-700">
             <input type="checkbox" className="h-5 w-5 rounded border-slate-300" checked={rehacer} onChange={(e) => setRehacer(e.target.checked)} />

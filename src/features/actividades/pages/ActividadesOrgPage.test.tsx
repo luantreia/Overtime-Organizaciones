@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { axe } from 'jest-axe';
 import ActividadesOrgPage from './ActividadesOrgPage';
 import ToastProvider from '../../../shared/components/Toast/ToastProvider';
@@ -27,7 +28,7 @@ beforeEach(() => {
     return datos[url.split('?')[0]];
   });
 });
-const montar = () => render(<ToastProvider><ActividadesOrgPage /></ToastProvider>);
+const montar = () => render(<MemoryRouter><ToastProvider><ActividadesOrgPage /></ToastProvider></MemoryRouter>);
 const escribir = (campo: string, value: string) => fireEvent.change(screen.getByLabelText(campo), { target: { value } });
 const nueva = async () => {
   await screen.findByText(/Todavía no cargaste/);

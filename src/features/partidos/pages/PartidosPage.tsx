@@ -1,6 +1,7 @@
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import { porMomento } from '../utils/cuandoSeJuega';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Tabs } from 'overtime-kit';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import {
@@ -150,6 +151,7 @@ const PartidosPage = () => {
             Gestioná los encuentros de las competencias de {organizacionSeleccionada?.nombre}
           </p>
         </div>
+        <Link to="/jornadas" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:ml-auto">Armar una jornada</Link>
         <Tabs
           aria-label="Vista de partidos"
           variante="segmentado"

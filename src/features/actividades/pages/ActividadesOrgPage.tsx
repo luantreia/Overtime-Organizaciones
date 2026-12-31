@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { useConfirm, useToast } from '../../../shared/components/Toast/ToastProvider';
 import { textoLugar } from '../../../shared/features/sedes/SelectorSede';
@@ -40,7 +41,8 @@ export default function ActividadesOrgPage() {
       if (vigente.current !== orgId) return;
       setCargado({
         org: orgId,
-        items: [...semanales.map((a) => ({ ...a, semanal: true as const })), ...unicas.map((a) => ({ ...a, semanal: false as const }))],
+        items: [...semanales.map((a) => ({ ...a, semanal: true as const })), // Las jornadas se arman en su propia pantalla, con sus partidos.
+          ...unicas.filter((a) => a.tipo !== 'jornada').map((a) => ({ ...a, semanal: false as const }))],
       });
       setError(false);
     } catch {
@@ -147,7 +149,7 @@ export default function ActividadesOrgPage() {
           <h1 className="text-2xl font-semibold text-slate-900">Actividades</h1>
           <p className="text-sm text-slate-600">
             Recreativos, talleres y eventos de {org.nombre}. Se ven en{' '}
-            <a href={`${PUBLIC_URL}/organizaciones/${orgId}`} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">tu página pública</a>.
+            <a href={`${PUBLIC_URL}/organizaciones/${orgId}`} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">tu página pública</a>. Los días de partidos se arman en <Link to="/jornadas" className="font-semibold text-brand-700 underline">Jornadas</Link>.
           </p>
         </div>
         <button type="button" onClick={() => setEdicion({ actividad: null })} className={`${BOTON} w-full bg-brand-600 text-white hover:bg-brand-700 sm:w-auto sm:px-5`}>
