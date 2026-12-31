@@ -10,12 +10,12 @@ const OTRO = 'otro';
 let proxima = 0;
 const vacio = (): Editado => ({ clave: (proxima += 1), sede: null, ubicacion: '', canchas: [], desde: null, aMano: false });
 
-type Props = { organizacionId: string; jornada: Jornada | null; onCerrar: () => void; onGuardar: (datos: DatosJornada) => Promise<void> };
+type Props = { organizacionId: string; jornada: Jornada | null; /** Para una nueva: suele ser siempre el mismo. */ nombreInicial?: string; onCerrar: () => void; onGuardar: (datos: DatosJornada) => Promise<void> };
 
 /** Día, hora, cuánto ocupa cada partido y en qué sedes, con las canchas de cada una. */
-export default function FormularioJornada({ organizacionId, jornada, onCerrar, onGuardar }: Props) {
+export default function FormularioJornada({ organizacionId, jornada, nombreInicial = '', onCerrar, onGuardar }: Props) {
   const id = useId();
-  const [nombre, setNombre] = useState(jornada?.nombre ?? '');
+  const [nombre, setNombre] = useState(jornada?.nombre ?? nombreInicial);
   const [dia, setDia] = useState(jornada ? diaPartido(jornada.fechaInicio) : '');
   const [hora, setHora] = useState(jornada ? horaPartido(jornada.fechaInicio) ?? '' : '10:00');
   const [minutos, setMinutos] = useState(String(jornada?.minutosPorPartido ?? 40));
@@ -82,7 +82,7 @@ export default function FormularioJornada({ organizacionId, jornada, onCerrar, o
         {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
         <div>
           <label htmlFor={`${id}-nombre`} className={ETIQUETA}>Nombre</label>
-          <input id={`${id}-nombre`} value={nombre} maxLength={100} placeholder="Ej.: Fecha 3" onChange={(e) => setNombre(e.target.value)} className={`${CAMPO} mt-1 w-full`} />
+          <input id={`${id}-nombre`} value={nombre} maxLength={100} placeholder="Ej.: Jornada de Liga Dodgeball Buenos Aires" onChange={(e) => setNombre(e.target.value)} className={`${CAMPO} mt-1 w-full`} />
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className="col-span-2 sm:col-span-1">

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { formatFechaPartido } from '../../shared/utils/fechaPartido';
-import { BTN_SEC, CAMPO, SELECTOR, TARJETA } from './estilos';
+import { BTN_SEC, CAMPO, SELECTOR } from './estilos';
 import type { Lugar, PartidoJornada } from './jornadasService';
 import { nombreLugar, titulo } from './programa';
 
@@ -35,17 +35,17 @@ export default function PorJugar({ partidos, lugares, onSumar, onSumarProximos }
       const nombre = [p.competencia.nombre, p.temporada, p.fase?.nombre].filter(Boolean).join(' · ');
       mapa.set(clave, { nombre, partidos: [...(mapa.get(clave)?.partidos ?? []), p] });
     });
-    return [...mapa].map(([clave, g]) => ({ clave, ...g, partidos: [...g.partidos].sort((a, b) => +atrasado(b) - +atrasado(a)) }))
+    return [...mapa].map(([clave, g]) => ({ clave, ...g, partidos: [...g.partidos].sort((a, b) => +atrasado(b) - +atrasado(a) || (a.numeroFecha ?? 999) - (b.numeroFecha ?? 999)) }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
   }, [partidos, conFecha]);
 
   return (
-    <section className={TARJETA} aria-labelledby="titulo-por-jugar">
-      <h2 id="titulo-por-jugar" className="text-lg font-semibold text-slate-900">Partidos por jugar</h2>
+    <section aria-labelledby="titulo-por-jugar">
+      <h2 id="titulo-por-jugar" className="sr-only text-base font-semibold text-slate-900 lg:not-sr-only">Partidos por jugar</h2>
       {lugares.length > 1 && (
-        <label className="mt-2 flex flex-wrap items-center gap-2 text-sm font-medium text-slate-700">
-          Sumarlos a
-          <select value={destino} onChange={(e) => setLugar(Number(e.target.value))} className={SELECTOR}>
+        <label className="flex items-center gap-2 text-sm lg:mt-2 font-medium text-slate-700">
+          <span className="shrink-0">Sumarlos a</span>
+          <select value={destino} onChange={(e) => setLugar(Number(e.target.value))} className={`${SELECTOR} min-w-0 flex-1`}>
             {lugares.map((l, i) => <option key={i} value={i}>{nombreLugar(l, i)}</option>)}
           </select>
         </label>
@@ -57,25 +57,31 @@ export default function PorJugar({ partidos, lugares, onSumar, onSumarProximos }
         </label>
       )}
       {grupos.length === 0 && <p className="py-4 text-sm text-slate-600">No queda ninguno sin fecha.</p>}
-      <div className="mt-2 divide-y divide-slate-200">
+      <div className="mt-2 space-y-3">
         {grupos.map((g) => {
           const atrasados = g.partidos.filter(atrasado).length;
-          const n = Math.min(g.partidos.length, Math.max(1, Number(cuantos[g.clave] ?? 4) || 1));
+          // Por defecto, la fecha que sigue completa, más lo que quedó pendiente.
+          const nuevos = g.partidos.filter((p) => p.motivo === 'sin_fecha' && p.numeroFecha);
+          const sigue = nuevos[0]?.numeroFecha;
+          const deLaFecha = nuevos.filter((p) => p.numeroFecha === sigue).length;
+          const sugeridos = Math.min(g.partidos.length, deLaFecha ? deLaFecha + atrasados : 4);
+          const n = Math.min(g.partidos.length, Math.max(1, Number(cuantos[g.clave] ?? sugeridos) || 1));
           return (
-            <div key={g.clave} className="py-3">
+            <div key={g.clave} className="rounded-xl border border-slate-200 bg-white px-4 pb-1 pt-3">
               <h3 className="break-words text-sm font-semibold text-slate-900">{g.nombre}</h3>
               <p className="text-sm text-slate-600">
                 Faltan {g.partidos.length}
                 {atrasados > 0 && <span className="font-medium text-amber-800"> · {atrasados} {atrasados === 1 ? 'quedó pendiente' : 'quedaron pendientes'}</span>}
+                {sigue && ` · Sigue la Fecha ${sigue}, ${deLaFecha} ${deLaFecha === 1 ? 'partido' : 'partidos'}`}
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <input
                   type="number" min={1} max={g.partidos.length} aria-label={`Cuántos de ${g.nombre}`}
-                  value={cuantos[g.clave] ?? String(Math.min(4, g.partidos.length))}
+                  value={cuantos[g.clave] ?? String(sugeridos)}
                   onChange={(e) => setCuantos((c) => ({ ...c, [g.clave]: e.target.value }))}
-                  className={`${CAMPO} w-20`}
+                  className={`${CAMPO} w-16 shrink-0 px-2 text-center`}
                 />
-                <button type="button" className={BTN_SEC} aria-label={`Sumar ${n} de ${g.nombre}`} onClick={() => onSumarProximos(g.partidos, n, destino)}>
+                <button type="button" className={`${BTN_SEC} min-w-0 flex-1 px-2`} aria-label={`Sumar ${n} de ${g.nombre}`} onClick={() => onSumarProximos(g.partidos, n, destino)}>
                   {n === 1 ? 'Sumar el próximo' : `Sumar los próximos ${n}`}
                 </button>
               </div>
@@ -86,7 +92,7 @@ export default function PorJugar({ partidos, lugares, onSumar, onSumarProximos }
                     <li key={p._id} className="flex items-center justify-between gap-3 py-1">
                       <span className="min-w-0 break-words text-sm text-slate-900">
                         {titulo(p)}
-                        {(aclaracion(p) || p.grupo) && <span className={`block text-xs ${atrasado(p) ? 'font-medium text-amber-800' : 'text-slate-600'}`}>{[p.grupo, aclaracion(p)].filter(Boolean).join(' · ')}</span>}
+                        {(aclaracion(p) || p.grupo || p.numeroFecha) && <span className={`block text-xs ${atrasado(p) ? 'font-medium text-amber-800' : 'text-slate-600'}`}>{[p.numeroFecha && `Fecha ${p.numeroFecha}`, p.grupo, aclaracion(p)].filter(Boolean).join(' · ')}</span>}
                       </span>
                       <button type="button" className={`${BTN_SEC} shrink-0`} aria-label={`Sumar ${titulo(p)}${lugares.length > 1 ? ` a ${donde}` : ''}`} onClick={() => onSumar([p], destino)}>Sumar</button>
                     </li>

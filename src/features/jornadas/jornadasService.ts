@@ -13,12 +13,15 @@ export type PartidoJornada = {
   _id: string;
   fecha: string;
   estado: 'programado' | 'en_juego' | 'finalizado' | 'suspendido' | 'cancelado';
+  marcador: [number, number];
   local: Equipo | null;
   visitante: Equipo | null;
   competencia: { _id: string; nombre: string; modalidad: string | null; categoria: string | null };
   temporada: string | null;
   fase: { _id: string; nombre: string; conRegla: boolean } | null;
   etapa: string | null;
+  /** La «Fecha 2» de su competencia, que no es la jornada. */
+  numeroFecha: number | null;
   grupo: string | null;
   cancha: string | null;
   sede: string | null;
@@ -71,4 +74,6 @@ export const guardarPrograma = (id: string, revision: number, partidos: { partid
 export const asignarPersona = (id: string, datos: { usuarioId: string; rol: RolPlanillero; partidos: string[] }) =>
   authFetch<DetalleJornada>(`${RUTA}/${id}/persona`, { method: 'PUT', body: datos });
 export const sortearArbitros = (id: string, rehacer: boolean) => authFetch<ResultadoSorteo & { sinRegla: number }>(`${RUTA}/${id}/arbitros`, { method: 'POST', body: { rehacer } });
+/** Suspende lo que falta jugar y avisa; con `reanudar`, lo vuelve a programar. */
+export const suspenderJornada = (id: string, reanudar: boolean) => authFetch<{ partidos: number; equipos: number; arbitros: number }>(`${RUTA}/${id}/suspender`, { method: 'POST', body: { reanudar } });
 export const avisarJornada = (id: string) => authFetch<{ equipos: number; arbitros: number }>(`${RUTA}/${id}/avisar`, { method: 'POST', body: {} });

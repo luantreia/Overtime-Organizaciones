@@ -14,6 +14,8 @@ const dos = (n: number) => String(n).padStart(2, '0');
 
 export const titulo = (p: PartidoJornada) => `${p.local?.nombre ?? 'Por definir'} vs ${p.visitante?.nombre ?? 'Por definir'}`;
 export const categoria = (p: PartidoJornada) => [p.competencia.modalidad, p.competencia.categoria].filter(Boolean).join(' ') || p.competencia.nombre;
+/** Para mostrar: de qué liga es y qué fecha de esa liga. */
+export const categoriaYFecha = (p: PartidoJornada) => `${categoria(p)}${p.numeroFecha ? `, Fecha ${p.numeroFecha}` : ''}`;
 export const nombreLugar = (l: Lugar | undefined, i = 0) => l?.ubicacion || `Lugar ${i + 1}`;
 /** Las canchas para elegir. Una sola sin nombre es `[null]`. */
 export const canchasDe = (l: Lugar | undefined): (string | null)[] => (l?.canchas.length ? l.canchas : [null]);
@@ -188,7 +190,7 @@ export function acomodar(filas: Fila[], ctx: Contexto): Fila[] {
   return ordenar([...listas, ...faltan]);
 }
 
-/** Los próximos `n` de una lista: primero los que quedaron de antes, repartidos entre los
+/** Los próximos `n` de una lista: primero los que quedaron de antes, después por fecha de la liga, repartidos entre los
  * equipos y, si se puede, sin los que ese día ya van a otra sede. */
 export function elegirProximos(pendientes: PartidoJornada[], filas: Fila[], n: number, lugar = 0): PartidoJornada[] {
   const elegidos: PartidoJornada[] = [];
@@ -203,11 +205,12 @@ export function elegirProximos(pendientes: PartidoJornada[], filas: Fila[], n: n
         atraso: p.motivo === 'sin_fecha' ? 1 : 0,
         // Sin equipos todavía (una semifinal): al final.
         porDefinir: ids.length < 2 ? 1 : 0,
+        fecha: p.numeroFecha ?? Infinity,
         lejos: ids.filter((id) => enOtra(id, p)).length,
         repite: Math.max(0, ...ids.map(veces)),
         faltan: ids.reduce((s, id) => s + leFaltan(id), 0),
       };
-    }).sort((a, b) => a.atraso - b.atraso || a.porDefinir - b.porDefinir || a.lejos - b.lejos || a.repite - b.repite || b.faltan - a.faltan || a.orden - b.orden);
+    }).sort((a, b) => a.atraso - b.atraso || a.porDefinir - b.porDefinir || (a.fecha === b.fecha ? 0 : a.fecha - b.fecha) || a.lejos - b.lejos || a.repite - b.repite || b.faltan - a.faltan || a.orden - b.orden);
     if (!mejor) break;
     elegidos.push(mejor.p);
   }
@@ -220,7 +223,7 @@ export function textoPrograma(jornada: Pick<Jornada, 'nombre' | 'fechaInicio' | 
   const bloques = jornada.lugares.map((l, i) => {
     const suyas = ordenar(filas).filter((f) => f.lugar === i);
     if (!suyas.length) return '';
-    const lineas = suyas.map((f) => `${horaDe(f.minuto)}${f.cancha ? ` · ${f.cancha}` : ''} · ${titulo(f.partido)} (${categoria(f.partido)})`);
+    const lineas = suyas.map((f) => `${horaDe(f.minuto)}${f.cancha ? ` · ${f.cancha}` : ''} · ${titulo(f.partido)} (${categoriaYFecha(f.partido)})`);
     return [l.ubicacion ? `📍 *${l.ubicacion}*` : '', ...lineas].filter(Boolean).join('\n');
   }).filter(Boolean);
   return [`*${jornada.nombre}* · ${cuando}`, ...bloques].join('\n\n');

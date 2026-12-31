@@ -89,6 +89,7 @@ export default function JornadasPage() {
         <FormularioJornada
           organizacionId={organizacionId}
           jornada={null}
+          nombreInicial={datos?.jornadas[0]?.nombre || `Jornada de ${organizacionSeleccionada?.nombre ?? 'liga'}`.slice(0, 100)}
           onCerrar={() => setCreando(false)}
           onGuardar={async (d) => { const { _id } = await crearJornada(organizacionId, d); navigate(`/jornadas/${_id}`); }}
         />

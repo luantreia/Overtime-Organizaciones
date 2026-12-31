@@ -2,11 +2,11 @@ import type { PartidoJornada } from './jornadasService';
 import { acomodar, agregar, choquesDe, elegirProximos, filasDe, impedimento, textoPrograma, viaje, type Fila } from './programa';
 
 const lugares = [{ sede: 'L', ubicacion: 'Lamadrid', canchas: ['1', '2'] }, { sede: 'M', ubicacion: 'Morán', canchas: ['Única'] }];
-const jornada = { _id: 'j', nombre: 'Fecha 3', fechaInicio: new Date('2027-03-06T10:00:00').toISOString(), fechaFin: '', lugares, minutosPorPartido: 40, revision: 0, sinAvisar: 0, avisadaEn: null };
+const jornada = { _id: 'j', nombre: 'Jornada de Liga', fechaInicio: new Date('2027-03-06T10:00:00').toISOString(), fechaFin: '', lugares, minutosPorPartido: 40, revision: 0, sinAvisar: 0, avisadaEn: null };
 const ctx = { jornada, ocupado: [] as PartidoJornada[] };
 const p = (local: string, visitante: string, extra: Partial<PartidoJornada> = {}): PartidoJornada => ({
-  _id: `${local}${visitante}${extra.competencia?.modalidad ?? ''}`, fecha: jornada.fechaInicio, estado: 'programado', local: { _id: local, nombre: local }, visitante: { _id: visitante, nombre: visitante },
-  competencia: { _id: 'c', nombre: 'Liga', modalidad: 'Foam', categoria: 'Masculino' }, temporada: null, fase: null, etapa: null, grupo: null, cancha: null, sede: null, ubicacion: '',
+  _id: `${local}${visitante}${extra.competencia?.modalidad ?? ''}`, fecha: jornada.fechaInicio, estado: 'programado', marcador: [0, 0], local: { _id: local, nombre: local }, visitante: { _id: visitante, nombre: visitante },
+  competencia: { _id: 'c', nombre: 'Liga', modalidad: 'Foam', categoria: 'Masculino' }, temporada: null, fase: null, etapa: null, numeroFecha: null, grupo: null, cancha: null, sede: null, ubicacion: '',
   propio: true, motivo: 'sin_fecha', enJornada: null, personas: [], arbitran: [], ...extra,
 });
 const ana = { usuarioId: 'ana', nombre: 'Ana', rol: 'arbitro' as const, puesto: 'Árbitro principal', equipo: null };
@@ -63,11 +63,14 @@ it('un árbitro toma varios mientras no se pisen', () => {
 it('los próximos arrancan por los pendientes y reparten entre los equipos', () => {
   const pendientes = [p('A', 'B'), p('A', 'C'), p('A', 'D'), p('B', 'C'), p('B', 'D', { motivo: 'no_jugado' }), p('C', 'D')];
   expect(elegirProximos(pendientes, [], 2).map((x) => x._id)).toEqual(['BD', 'AC']);
+  // Con fechas, primero se completa la que sigue.
+  const conFecha = [p('A', 'B', { numeroFecha: 2 }), p('C', 'D', { numeroFecha: 1 }), p('A', 'C', { numeroFecha: 3 }), p('B', 'E', { numeroFecha: 1 }), p('A', 'D', { motivo: 'no_jugado', numeroFecha: 3 })];
+  expect(elegirProximos(conFecha, [], 4).map((x) => x._id)).toEqual(['AD', 'BE', 'CD', 'AB']);
 });
 
 it('arma el texto para mandar, separado por sede', () => {
-  const texto = textoPrograma(jornada, [fila(p('C', 'D'), 640, 1, null), fila(p('A', 'B'), 600)]);
-  expect(texto).toBe('*Fecha 3* · sábado, 6 de marzo\n\n📍 *Lamadrid*\n10:00 · 1 · A vs B (Foam Masculino)\n\n📍 *Morán*\n10:40 · C vs D (Foam Masculino)');
+  const texto = textoPrograma(jornada, [fila(p('C', 'D', { numeroFecha: 2 }), 640, 1, null), fila(p('A', 'B'), 600)]);
+  expect(texto).toBe('*Jornada de Liga* · sábado, 6 de marzo\n\n📍 *Lamadrid*\n10:00 · 1 · A vs B (Foam Masculino)\n\n📍 *Morán*\n10:40 · C vs D (Foam Masculino, Fecha 2)');
   const guardado = { ...p('A', 'B'), sede: 'M', cancha: 'Única', fecha: new Date('2027-03-06T21:00:01').toISOString() };
   expect(filasDe({ jornada, programa: [guardado], porJugar: [], hayMas: false, ocupado: [] })[0]).toMatchObject({ minuto: 1260, lugar: 1, cancha: 'Única' });
 });
