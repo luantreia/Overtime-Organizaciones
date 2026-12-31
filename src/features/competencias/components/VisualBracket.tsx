@@ -190,7 +190,7 @@ export const VisualBracket: React.FC<VisualBracketProps> = ({ matches, onMatchCl
                     </div>
                     <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-2.5 py-1">
                       <span className="text-2xs font-black uppercase italic text-muted">ID: {m.id.slice(-4)}</span>
-                      <span className="text-2xs font-bold text-muted">{fechaDePartido(m.fecha)?.toLocaleDateString('es-AR')}</span>
+                      <span className="text-2xs font-bold text-muted">{m.fechaAConfirmar ? 'A confirmar' : fechaDePartido(m.fecha)?.toLocaleDateString('es-AR')}</span>
                     </div>
                   </div>
                 );

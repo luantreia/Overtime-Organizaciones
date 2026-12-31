@@ -33,7 +33,9 @@ const badgeStyles = {
 } as const;
 
 const PartidoCard = ({ partido, variante = 'proximo', actions, onClick }: PartidoCardProps) => {
-  const fechaTexto = partido.fecha
+  const fechaTexto = partido.fechaAConfirmar
+    ? 'Fecha a confirmar'
+    : partido.fecha
     ? formatFechaPartido(partido.hora ? `${partido.fecha}T${partido.hora}` : partido.fecha)
     : 'Fecha no disponible';
 

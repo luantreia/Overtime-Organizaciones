@@ -330,7 +330,7 @@ export default function GestionParticipantesFaseModal({
     if (!entry) return;
     setFechaEdits((prev) => { const next = new Map(prev); next.set(partidoId, { ...entry, saving: true }); return next; });
     try {
-      await actualizarPartido(partidoId, { fecha: entry.fecha, hora: entry.hora || undefined });
+      await actualizarPartido(partidoId, { fecha: entry.fecha, hora: entry.hora || undefined, fechaConfirmada: true });
       closeFechaEdit(partidoId);
       setNotice('✅ Fecha actualizada');
       setTimeout(() => setNotice(''), 2500);
@@ -798,7 +798,7 @@ export default function GestionParticipantesFaseModal({
               title={puedeEditarFecha ? 'Editar fecha y hora' : undefined}
             >
               <span className="text-xs font-medium text-slate-500">
-                {fechaDePartido(p.fecha)?.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })} {p.hora ? `· ${p.hora}` : ''}
+                {p.fechaAConfirmar ? 'Ponerle día' : <>{fechaDePartido(p.fecha)?.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' })} {p.hora ? `· ${p.hora}` : ''}</>}
               </span>
               {puedeEditarFecha && (
                 <svg viewBox="0 0 16 16" fill="currentColor" className="h-2.5 w-2.5 text-muted [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { alCambiarAvisos, listarAvisos, marcarAvisoLeido, marcarTodosLeidos, type Aviso } from '../services/avisosService';
 
-const cuando = (iso: string) => new Date(iso).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const cuando = (iso: string) => new Date(iso).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** Lo que pasó y conviene saber: un equipo que no participa, una afiliación, una sede anfitriona. */
 export default function AvisosSection() {

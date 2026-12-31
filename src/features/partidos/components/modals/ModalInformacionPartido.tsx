@@ -641,7 +641,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar, anfit
                         <div>
                           <p className="text-2xs text-slate-500 leading-none">Fecha y Hora</p>
                           <p className="text-sm font-semibold text-slate-800">
-                            {partido.fecha ? formatFechaPartido(partido.fecha, { weekday: 'long', day: 'numeric', month: 'long' }) : 'No establecida'}
+                            {partido.fechaConfirmada === false ? 'A confirmar' : partido.fecha ? formatFechaPartido(partido.fecha, { weekday: 'long', day: 'numeric', month: 'long' }) : 'No establecida'}
                           </p>
                         </div>
                       </div>

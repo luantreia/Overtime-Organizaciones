@@ -155,7 +155,7 @@ const ModalBulkEditFechasPartidos = ({ isOpen, partidos, onClose, onUpdated, anf
                         <span className="text-xs uppercase tracking-wide text-muted">{partido.estado}</span>
                       </div>
                       <p className="text-xs text-slate-500">
-                        {partido.fecha} {partido.hora ? `· ${partido.hora}` : ''} {partido.escenario ? `· ${partido.escenario}` : ''}
+                        {partido.fechaAConfirmar ? 'Fecha a confirmar' : <>{partido.fecha} {partido.hora ? `· ${partido.hora}` : ''}</>} {partido.escenario ? `· ${partido.escenario}` : ''}
                       </p>
                       {partido.etapa ? <p className="text-xs text-muted">{partido.etapa}</p> : null}
                     </div>

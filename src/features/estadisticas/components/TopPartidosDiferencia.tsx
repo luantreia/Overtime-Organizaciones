@@ -44,7 +44,7 @@ export const TopPartidosDiferencia: FC<Props> = ({ partidos, title = 'Partidos c
                 {(p.fecha ?? '').slice(0, 10)}{p.etapa ? ` • ${p.etapa}` : ''}
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-3">
               <span className="text-sm font-semibold text-slate-900">{gf} - {gc}</span>
               <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
                 Dif {dif}

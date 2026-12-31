@@ -118,7 +118,7 @@ const EstadisticasOrgPage = () => {
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2">
+      <section className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
         <TopPartidosDiferencia partidos={partidosFiltrados} />
         <TablaStandings
           partidos={partidosFiltrados}

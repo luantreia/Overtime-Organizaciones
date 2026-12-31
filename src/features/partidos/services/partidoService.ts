@@ -55,6 +55,7 @@ type PartidoUpdatePayload = {
   escenario?: Partido['escenario'];
   ubicacion?: string;
   fecha?: string;
+  fechaConfirmada?: boolean;
   hora?: string;
   nombrePartido?: string;
   marcadorLocal?: number;
@@ -178,6 +179,7 @@ type BackendPartido = {
   _id: string;
   nombrePartido?: string;
   fecha: string;
+  fechaConfirmada?: boolean;
   ubicacion?: string;
   sede?: { _id: string; nombre?: string } | string | null;
   cancha?: string | null;
@@ -293,6 +295,7 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
     id: partido._id,
     fecha,
     hora,
+    fechaAConfirmar: partido.fechaConfirmada === false,
     rival: rivalNombre,
     estado,
     escenario: textoLugar(partido),
