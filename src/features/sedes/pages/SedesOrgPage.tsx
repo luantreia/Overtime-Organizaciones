@@ -106,6 +106,7 @@ const SedesOrgPage = () => {
   const [abierta, setAbierta] = useState<{ modo: 'editar' | 'compartir' | 'crear' | 'reclamar'; sede?: Sede } | null>(null);
   const [q, setQ] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
+  const [pedidas, setPedidas] = useState<string[]>([]);
 
   const cargar = async () => {
     if (!orgId) return;
@@ -128,6 +129,7 @@ const SedesOrgPage = () => {
     setAviso(null);
     try {
       await SedeService.reclamar(s.id, { organizacionId: orgId });
+      setPedidas((ps) => [...ps, s.id]);
       setAviso(`Pediste ser dueño de "${s.nombre}". Te avisamos cuando la aprueben.`);
     } catch (e: any) {
       setAviso(e?.message ?? 'No se pudo enviar el reclamo');
@@ -207,7 +209,7 @@ const SedesOrgPage = () => {
                       <span className="block truncate text-sm font-semibold text-slate-900">{s.nombre}</span>
                       {s.direccion && <span className="block truncate text-xs text-slate-600">{s.direccion}</span>}
                     </span>
-                    <button type="button" aria-label={`Reclamar ${s.nombre}`} onClick={() => void reclamar(s)} className={`${BTN_SEC} shrink-0`}>Reclamar</button>
+                    <button type="button" aria-label={`Reclamar ${s.nombre}`} disabled={pedidas.includes(s.id)} onClick={() => void reclamar(s)} className={`${BTN_SEC} shrink-0`}>{pedidas.includes(s.id) ? 'Pedida' : 'Reclamar'}</button>
                   </li>
                 ))}
               </ul>

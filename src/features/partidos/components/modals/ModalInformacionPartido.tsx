@@ -194,14 +194,14 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, onEliminar, anfit
     }
   };
 
-  // Las fechas de fase y competencia se guardan a medianoche UTC: en hora local se correrían un día.
-  const { fase, competencia } = (partido ?? {}) as any;
-  const origenRango = fase?.fechaInicio ? fase : competencia;
+  // Sólo la fase: la fecha de la competencia es la de su primera edición y en las siguientes confunde.
+  // Se guarda a medianoche UTC: en hora local se correría un día.
+  const { fase } = (partido ?? {}) as any;
   const dia = (valor: string) => new Date(valor).toLocaleDateString('es-AR', { timeZone: 'UTC' });
-  const rangoSugerido = origenRango?.fechaInicio
-    ? `${fase?.nombre || 'Competencia'} ${origenRango.fechaFin
-      ? `entre ${dia(origenRango.fechaInicio)} y ${dia(origenRango.fechaFin)}`
-      : `desde ${dia(origenRango.fechaInicio)}`}`
+  const rangoSugerido = fase?.fechaInicio
+    ? `${fase.nombre || 'Fase'} ${fase.fechaFin
+      ? `entre ${dia(fase.fechaInicio)} y ${dia(fase.fechaFin)}`
+      : `desde ${dia(fase.fechaInicio)}`}`
     : null;
 
   const poner = (c: Partial<NonNullable<typeof datosEdicion>>) => setDatosEdicion((prev) => (prev ? { ...prev, ...c } : prev));
