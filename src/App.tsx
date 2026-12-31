@@ -21,6 +21,7 @@ import AltaLigaPage from './features/competencias/pages/AltaLigaPage';
 import AltaEdicionPage from './features/competencias/pages/AltaEdicionPage';
 import EdicionRecibidaPage from './features/anfitrionas/pages/EdicionRecibidaPage';
 import ActividadesOrgPage from './features/actividades/pages/ActividadesOrgPage';
+import ArbitrosPage from './features/arbitros/ArbitrosPage';
 import SedesOrgPage from './features/sedes/pages/SedesOrgPage';
 
 const App = () => {
@@ -61,6 +62,7 @@ const App = () => {
             <Route path="/anfitriona/:id" element={<EdicionRecibidaPage />} />
             <Route path="/partidos" element={<PartidosPage />} />
             <Route path="/actividades" element={<ActividadesOrgPage />} />
+            <Route path="/arbitros" element={<ArbitrosPage />} />
             <Route path="/sedes" element={<SedesOrgPage />} />
             <Route path="/estadisticas" element={<EstadisticasOrgPage />} />
             <Route path="/notificaciones" element={<NotificacionesOrgPage />} />

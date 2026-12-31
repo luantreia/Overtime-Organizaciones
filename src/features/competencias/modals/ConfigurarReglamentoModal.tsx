@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Overlay } from 'overtime-kit';
+import ReglaArbitraje, { errorDeRegla, type ReglaDeArbitraje } from '../../arbitros/ReglaArbitraje';
 import { BackendFase } from '../services';
 
 interface ReglamentoConfig {
   /** Minutos de cada tiempo en esta fase. null = la de la competencia. */
   duracionTiempoMinutos: number | null;
+  arbitraje: ReglaDeArbitraje;
   puntuacion: {
     victoria: number;
     empate: number;
@@ -41,6 +43,7 @@ export default function ConfigurarReglamentoModal({ isOpen, onClose, fase, todas
   const [error, setError] = useState<string | null>(null);
   const [config, setConfig] = useState<ReglamentoConfig>({
     duracionTiempoMinutos: null,
+    arbitraje: { equipos: [], sortearConFixture: false },
     puntuacion: {
       victoria: 3,
       empate: 1,
@@ -69,6 +72,10 @@ export default function ConfigurarReglamentoModal({ isOpen, onClose, fase, todas
       const conf = fase.configuracion;
       setConfig({
         duracionTiempoMinutos: (conf as { duracionTiempoMinutos?: number | null }).duracionTiempoMinutos ?? null,
+        arbitraje: {
+          equipos: (conf.arbitraje?.equipos ?? []).map((e) => ({ puestos: e.puestos.map(({ rol, cantidad }) => ({ rol, cantidad })) })),
+          sortearConFixture: conf.arbitraje?.sortearConFixture ?? false,
+        },
         puntuacion: {
            victoria: conf.puntuacion?.victoria ?? 3,
            empate: conf.puntuacion?.empate ?? 1,
@@ -97,6 +104,11 @@ export default function ConfigurarReglamentoModal({ isOpen, onClose, fase, todas
   if (!isOpen || !fase) return null;
 
   const handleSave = async () => {
+    const errorArbitraje = errorDeRegla(config.arbitraje);
+    if (errorArbitraje) {
+      setError(errorArbitraje);
+      return;
+    }
     try {
       setSaving(true);
       setError(null);
@@ -201,6 +213,8 @@ export default function ConfigurarReglamentoModal({ isOpen, onClose, fase, todas
         />
         <p className="text-2xs text-muted">Vacío = la duración de la competencia (o 20 si tampoco tiene).</p>
       </div>
+
+      <ReglaArbitraje valor={config.arbitraje} onChange={(arbitraje) => setConfig({ ...config, arbitraje })} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {isTableType && (

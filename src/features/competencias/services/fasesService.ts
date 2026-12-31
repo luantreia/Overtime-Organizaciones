@@ -1,4 +1,6 @@
 import { authFetch } from '../../../shared/utils/authFetch';
+import type { ReglaDeArbitraje } from '../../arbitros/ReglaArbitraje';
+import type { ResultadoSorteo } from '../../arbitros/arbitrosService';
 
 export type BackendFase = {
   _id: string;
@@ -11,6 +13,7 @@ export type BackendFase = {
   fechaInicio?: string;
   fechaFin?: string;
   configuracion?: {
+    arbitraje?: ReglaDeArbitraje;
     puntuacion?: {
       victoria?: number;
       empate?: number;
@@ -71,7 +74,7 @@ export async function eliminarFase(id: string) {
 }
 
 export async function generarFixture(faseId: string) {
-  return authFetch<{ mensaje: string; cantidad?: number }>(`/fases/${faseId}/generar-fixture`, { method: 'POST' });
+  return authFetch<{ mensaje: string; cantidad?: number; arbitraje?: ResultadoSorteo | null }>(`/fases/${faseId}/generar-fixture`, { method: 'POST' });
 }
 
 export type CrucesArmados = {

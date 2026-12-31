@@ -9,6 +9,8 @@ export type BackendAsignacionPartido = {
   usuarioId: string | { _id: string; nombre?: string; email?: string };
   partido?: string;
   fase?: string;
+  /** El equipo designado que puso a esta persona. Sin equipo, la eligió la organización. */
+  equipo?: string | null;
   rol: RolPlanillero;
   permisos: string[];
   estado: 'activa' | 'revocada';
@@ -41,18 +43,27 @@ export const ROLES_PLANILLERO: Array<{ value: RolPlanillero; label: string; ayud
 
 export const nombreDeRolPartido = (rol: RolPlanillero): string => ROLES_PLANILLERO.find((r) => r.value === rol)?.label ?? rol;
 
-/** Puestos del cuerpo arbitral, en el orden en que se cargan. El tope por puesto lo valida el servidor. */
-export const PUESTOS_CUERPO: { rol: RolPlanillero; lugares: number }[] = [
-  { rol: 'arbitro', lugares: 1 },
-  { rol: 'arbitro_segundo', lugares: 1 },
-  { rol: 'arbitro_linea', lugares: 4 },
-  { rol: 'cronometrista', lugares: 1 },
-  { rol: 'planillero', lugares: 1 },
+/**
+ * Puestos del cuerpo arbitral, en el orden en que se cargan. `lugares` son los que se ofrecen y
+ * `maximo` los que entran, sumando a los equipos designados (CUERPO_ARBITRAL en el servidor).
+ */
+export const PUESTOS_CUERPO: { rol: RolPlanillero; lugares: number; maximo: number }[] = [
+  { rol: 'arbitro', lugares: 1, maximo: 1 },
+  { rol: 'arbitro_segundo', lugares: 1, maximo: 1 },
+  { rol: 'arbitro_linea', lugares: 4, maximo: 4 },
+  { rol: 'cronometrista', lugares: 1, maximo: 1 },
+  { rol: 'planillero', lugares: 1, maximo: 3 },
+  { rol: 'mesa', lugares: 1, maximo: 2 },
 ];
 
-/** Deja el cuerpo arbitral de esos partidos tal cual. `avisos`: personas con dos partidos a la misma hora. */
-export async function guardarCuerpoArbitral(partidos: string[], puestos: { rol: RolPlanillero; usuarioId: string }[]) {
-  return authFetch<{ ok: true; avisos: string[] }>('/asignaciones-partido/cuerpo', { method: 'PUT', body: { partidos, puestos } });
+export type EquipoDesignado = { equipo: string; puestos: { rol: RolPlanillero; cantidad: number }[] };
+
+/**
+ * Deja el cuerpo arbitral de esos partidos tal cual. `avisos`: personas o equipos con dos partidos a
+ * la misma hora. Sin `equipos`, los designados quedan como estaban.
+ */
+export async function guardarCuerpoArbitral(partidos: string[], puestos: { rol: RolPlanillero; usuarioId: string }[], equipos?: EquipoDesignado[]) {
+  return authFetch<{ ok: true; avisos: string[] }>('/asignaciones-partido/cuerpo', { method: 'PUT', body: { partidos, puestos, ...(equipos ? { equipos } : {}) } });
 }
 
 export async function listAsignacionesPorPartido(partidoId: string) {

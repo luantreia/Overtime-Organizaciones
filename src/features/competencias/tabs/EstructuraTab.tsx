@@ -17,6 +17,7 @@ import {
   type BackendFase,
   type BackendTemporada,
 } from '../services';
+import { contarSorteo } from '../../arbitros/arbitrosService';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import EstructuraSection from '../sections/EstructuraSection';
 import ConfirmEliminarTemporadaModal from '../modals/ConfirmEliminarTemporadaModal';
@@ -71,8 +72,8 @@ export default function EstructuraTab({ competenciaId, detalle }: Props) {
   };
 
   const onGenerarFixture = async (faseId: string) => {
-    await generarFixture(faseId);
-    addToast({ type: 'success', title: 'Fixture generado' });
+    const { arbitraje } = await generarFixture(faseId);
+    addToast({ type: 'success', title: 'Fixture generado', message: arbitraje ? `Árbitros: ${contarSorteo(arbitraje)}` : undefined });
   };
 
   const onEditarTemporada = async (t: BackendTemporada, payload: { nombre?: string; fechaInicio?: string; fechaFin?: string; estado?: string }) => {

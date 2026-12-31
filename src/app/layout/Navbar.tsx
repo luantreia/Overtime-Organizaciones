@@ -4,6 +4,7 @@ import {
   BuildingOffice2Icon,
   CalendarDaysIcon,
   ChartBarIcon,
+  FlagIcon,
   HomeIcon,
   MapPinIcon,
   TicketIcon,
@@ -45,6 +46,7 @@ export default function Navbar() {
         {
           links: [
             { to: '/organizacion', label: 'Organización', Icon: BuildingOffice2Icon },
+            ...(conCompetencias ? [{ to: '/arbitros', label: 'Árbitros', Icon: FlagIcon }] : []),
             ...(!permisos || permisos.creaCompetencias ? [{ to: '/actividades', label: 'Actividades', Icon: TicketIcon }] : []),
             ...(!permisos || permisos.esAdmin ? [{ to: '/sedes', label: 'Sedes', Icon: MapPinIcon }] : []),
             ...(conCompetencias ? [{ to: '/estadisticas', label: 'Estadísticas', Icon: ChartBarIcon }] : []),

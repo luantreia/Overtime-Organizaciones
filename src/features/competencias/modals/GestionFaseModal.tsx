@@ -31,6 +31,7 @@ import ConfigurarReglamentoModal from './ConfigurarReglamentoModal';
 import GestionJugadoresFaseModal from './GestionJugadoresFaseModal';
 import GestionPlanillerosModal from './GestionPlanillerosModal';
 import CuerpoArbitralModal from './CuerpoArbitralModal';
+import SorteoEquipos from '../../arbitros/SorteoEquipos';
 import { useToken } from '../../../app/providers/AuthContext';
 
 type Props = {
@@ -1348,7 +1349,7 @@ export default function GestionParticipantesFaseModal({
                     Reglamento
                   </h3>
                   <p className="mt-1 text-xs text-slate-500">
-                    Puntuación, criterios de desempate, clasificados y destino de ganadores/perdedores.
+                    Puntuación, criterios de desempate, clasificados, equipos que arbitran y destino de ganadores/perdedores.
                   </p>
                 </div>
                 <button
@@ -1434,6 +1435,7 @@ export default function GestionParticipantesFaseModal({
                     </button>
                   )}
                 </div>
+                {partidos.length > 0 && fase?._id && <SorteoEquipos faseId={fase._id} conRegla={!!fase.configuracion?.arbitraje?.equipos.length} />}
                 <p className="mt-3 text-2xs text-brand-600/70 font-medium italic">
                   {partidos.length > 0
                     ? '* El calendario ya está configurado. Debes reiniciarlo si deseas cambiar el formato o los participantes.'
