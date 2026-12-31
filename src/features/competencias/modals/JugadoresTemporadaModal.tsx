@@ -8,6 +8,7 @@ import {
   listJugadorTemporadaByParticipacion,
   updateJugadorTemporada,
   type BackendJugadorTemporada,
+  anotarJugadores,
   opcionesJugadorTemporada,
   type JugadorEquipoOpcion,
 } from '../services/jugadorTemporadaService';
@@ -51,10 +52,11 @@ export default function JugadoresTemporadaModal({ isOpen, onClose, participacion
   const [opcionesLoading, setOpcionesLoading] = useState(false);
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set());
   const [busqueda, setBusqueda] = useState('');
-  const [estado, setEstado] = useState<'aceptado' | 'baja' | 'suspendido'>('aceptado');
-  const [rol, setRol] = useState<'jugador' | 'entrenador'>('jugador');
   const [bajaSolicitada, setBajaSolicitada] = useState<Set<string>>(new Set());
   const [enviando, setEnviando] = useState(false);
+  // Un fallo de carga no es una lista vacía: se dice y se puede reintentar.
+  const [error, setError] = useState(false);
+  const [intento, setIntento] = useState(0);
   const { addToast } = useToast();
 
   const equipoId = useMemo(() => {
@@ -78,12 +80,14 @@ export default function JugadoresTemporadaModal({ isOpen, onClose, participacion
       try {
         const list = await listJugadorTemporadaByParticipacion(participacion._id);
         setItems(list);
+      } catch {
+        setError(true);
       } finally {
         setLoading(false);
       }
     };
     void run();
-  }, [isOpen, participacion?._id]);
+  }, [isOpen, participacion?._id, intento]);
 
   useEffect(() => {
     const run = async () => {
@@ -92,17 +96,22 @@ export default function JugadoresTemporadaModal({ isOpen, onClose, participacion
       try {
         const opts = await opcionesJugadorTemporada(equipoId, participacion._id);
         setOpciones(opts);
+      } catch {
+        setError(true);
       } finally {
         setOpcionesLoading(false);
       }
     };
     void run();
-  }, [isOpen, equipoId, participacion?._id]);
+  }, [isOpen, equipoId, participacion?._id, intento]);
 
   useEffect(() => {
     if (!isOpen) {
       setSeleccionados(new Set());
       setBusqueda('');
+      setError(false);
+      setItems([]);
+      setOpciones([]);
     }
   }, [isOpen]);
 
@@ -181,28 +190,22 @@ export default function JugadoresTemporadaModal({ isOpen, onClose, participacion
   const marcarTodos = (valor: boolean) =>
     setSeleccionados(
       valor
-        ? new Set(opciones.filter((o) => o.elegible !== false).map((o) => o._id))
+        ? new Set(opciones.filter((o) => o.elegible !== false && o.estado !== 'baja').map((o) => o._id))
         : new Set()
     );
 
-  const handleSolicitar = async () => {
+  const handleAnotar = async () => {
     if (!participacion?._id || seleccionados.size === 0) return;
     setEnviando(true);
     try {
-      await Promise.all(
-        Array.from(seleccionados).map((jugadorEquipoId) =>
-          crearSolicitudEdicion({
-            tipo: 'jugador-temporada-crear',
-            datosPropuestos: { jugadorEquipoId, participacionTemporadaId: participacion._id, estado, rol },
-          })
-        )
-      );
+      const { cantidad } = await anotarJugadores(participacion._id, Array.from(seleccionados));
       addToast({
         type: 'success',
-        title: `${seleccionados.size} solicitud${seleccionados.size > 1 ? 'es' : ''} enviada${seleccionados.size > 1 ? 's' : ''}`,
-        message: 'Quedan pendientes de aprobación de un admin.',
+        title: cantidad === 1 ? '1 jugador anotado' : `${cantidad} jugadores anotados`,
+        message: `Le avisamos a ${equipoNombre}.`,
       });
       setSeleccionados(new Set());
+      setIntento((n) => n + 1);
     } catch (error: any) {
       addToast({ type: 'error', title: 'Error', message: error.message });
     } finally {
@@ -234,6 +237,12 @@ export default function JugadoresTemporadaModal({ isOpen, onClose, participacion
         </div>
       }
     >
+      {error ? (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm text-rose-800">
+          <p>No pudimos cargar los jugadores de {equipoNombre}.</p>
+          <button type="button" onClick={() => { setError(false); setIntento((n) => n + 1); }} className="mt-1 min-h-11 font-semibold underline">Reintentar</button>
+        </div>
+      ) : (
       <div className="space-y-6">
         <EmbudoJugadores
           pasos={[
@@ -346,42 +355,31 @@ export default function JugadoresTemporadaModal({ isOpen, onClose, participacion
               busqueda={busqueda}
               onBusquedaChange={setBusqueda}
               cargando={opcionesLoading}
-              etiquetaContador="a solicitar"
-              vacioMensaje="Todo el plantel del club ya está en la lista de buena fe."
+              etiquetaContador="para anotar"
+              vacioMensaje={plantelTotal === 0
+                ? `${equipoNombre} todavía no tiene jugadores cargados para esta temporada. Los suma su DT.`
+                : 'Todo el plantel del club ya está en la lista de buena fe.'}
             />
           </div>
 
           {opciones.length > 0 && (
-            <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              <select className={`${selectClass} py-2`} value={estado} onChange={(e) => setEstado(e.target.value as any)}>
-                {Object.entries(estadoLabel).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <select className={`${selectClass} py-2`} value={rol} onChange={(e) => setRol(e.target.value as any)}>
-                {Object.entries(rolLabel).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+            <div className="mt-3">
               <button
                 type="button"
-                className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50"
-                onClick={() => void handleSolicitar()}
+                className="min-h-11 w-full rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50"
+                onClick={() => void handleAnotar()}
                 disabled={seleccionados.size === 0 || enviando}
               >
-                {enviando ? 'Enviando…' : `Solicitar (${seleccionados.size})`}
+                {enviando ? 'Anotando…' : `Anotar (${seleccionados.size})`}
               </button>
             </div>
           )}
           <p className="mt-2 text-[11px] text-muted">
-            Las altas quedan pendientes de aprobación. El dorsal se carga una vez aprobado, desde la lista de arriba.
+            Quedan anotados en el momento y el equipo recibe un aviso. El dorsal se carga después, desde la lista de arriba.
           </p>
         </div>
       </div>
+      )}
     </ModalBase>
   );
 }

@@ -16,8 +16,9 @@ export async function listJugadorTemporadaByParticipacion(participacionTemporada
   return authFetch<BackendJugadorTemporada[]>(`/jugador-temporada?${params.toString()}`);
 }
 
-export async function createJugadorTemporada(payload: { jugadorEquipo: string; participacionTemporada: string; estado?: string; rol?: string; numeroCamiseta?: number }) {
-  return authFetch<BackendJugadorTemporada>('/jugador-temporada', { method: 'POST', body: payload });
+/** Quedan anotados en el momento; el equipo recibe un solo aviso. */
+export async function anotarJugadores(participacionTemporada: string, jugadoresEquipo: string[]) {
+  return authFetch<{ cantidad: number; pendiente: boolean }>('/jugador-temporada/lote', { method: 'POST', body: { participacionTemporada, jugadoresEquipo } });
 }
 
 export async function updateJugadorTemporada(id: string, body: Partial<{ estado: string; rol: string; numeroCamiseta: number | null }>) {

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { Partido } from '../../../types';
+import { formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import type { ISolicitudEdicion } from '../../../shared/features/solicitudes/types/solicitudesEdicion';
 
 export type PartidoPendiente = Partido & { competenciaId: string };
@@ -21,7 +22,7 @@ interface AtencionSectionProps {
 const partidoTexto = (p: Partido) => {
   const local = p.equipoLocal?.nombre ?? p.localNombre ?? 'Local';
   const visitante = p.equipoVisitante?.nombre ?? p.visitanteNombre ?? 'Visitante';
-  return `${local} vs ${visitante} — ${p.fecha}${p.hora ? ` ${p.hora}` : ''}`;
+  return `${local} vs ${visitante} — ${formatFechaPartido(p.hora ? `${p.fecha}T${p.hora}` : p.fecha)}`;
 };
 
 // Labels cortas para el feed del dashboard. La lista completa y las acciones

@@ -1,5 +1,7 @@
 import type { FC } from 'react';
 import type { Partido } from '../../../types';
+import { formatFechaPartido } from '../../../shared/utils/fechaPartido';
+import { ETAPA_LABELS } from '../../competencias/components/derivarRondas';
 
 type Props = {
   partidos: Partido[];
@@ -41,7 +43,7 @@ export const TopPartidosDiferencia: FC<Props> = ({ partidos, title = 'Partidos c
                 {p.localNombre ?? 'Local'} <span className="text-muted">vs</span> {p.visitanteNombre ?? 'Visitante'}
               </div>
               <div className="text-xs text-slate-500">
-                {(p.fecha ?? '').slice(0, 10)}{p.etapa ? ` • ${p.etapa}` : ''}
+                {formatFechaPartido(p.fecha)}{p.etapa ? ` • ${ETAPA_LABELS[p.etapa] ?? p.etapa}` : ''}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-3">
