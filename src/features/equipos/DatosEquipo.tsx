@@ -33,9 +33,9 @@ function BuscarAdmin({ equipo }: { equipo: EquipoGestionado }) {
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-      <h2 className="text-sm font-semibold text-slate-900">Pasarle el equipo a su DT</h2>
+      <h2 className="text-sm font-semibold text-slate-900">Pasarle el equipo a su administrador</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Mandale un link a quien lo vaya a administrar. Cuando lo acepte, tu organización deja de administrarlo; si necesita ayuda, te puede devolver el permiso.
+        Mandale un link a quien se vaya a hacer cargo. Cuando lo acepte, tu organización deja de administrarlo; si necesita ayuda, te puede devolver el permiso.
       </p>
       {link ? (
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">

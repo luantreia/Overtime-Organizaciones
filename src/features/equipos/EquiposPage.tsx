@@ -86,7 +86,7 @@ export default function EquiposPage() {
         <div className={TARJETA}>
           <p className="text-sm text-slate-700">Todavía no administrás ningún equipo.</p>
           <p className="mt-1 text-sm text-slate-600">
-            Si el equipo tiene DT, el permiso lo da desde Overtime DT: Equipo, Datos, Afiliaciones. Primero tiene que estar afiliado: lo invitás desde <Link to="/organizacion" className="font-semibold text-brand-700 underline">Organización</Link>. Si no lo administra nadie, pedíselo a Overtime.
+            Si el equipo tiene administrador, el permiso lo da él desde Overtime DT: Equipo, Datos, Afiliaciones. Primero tiene que estar afiliado: lo invitás desde <Link to="/organizacion" className="font-semibold text-brand-700 underline">Organización</Link>. Si no lo administra nadie, pedíselo a Overtime.
           </p>
         </div>
       ) : (
@@ -97,7 +97,7 @@ export default function EquiposPage() {
                 <Escudo equipo={e} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-slate-900">{e.nombre}</span>
-                  <span className="block text-xs text-slate-600">{cuantos(e.jugadores)}{e.sinAdmin ? ' · Sin DT' : ''}</span>
+                  <span className="block text-xs text-slate-600">{cuantos(e.jugadores)}{e.sinAdmin ? ' · Sin administrador' : ''}</span>
                 </span>
                 <ChevronRightIcon className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
               </button>

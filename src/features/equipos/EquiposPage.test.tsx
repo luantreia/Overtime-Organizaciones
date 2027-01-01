@@ -43,7 +43,7 @@ const montar = (ruta = '/equipos') => render(<MemoryRouter initialEntries={[ruta
 
 it('lista los equipos y abre el plantel vigente', async () => {
   const { container } = montar();
-  fireEvent.click(await screen.findByRole('button', { name: /Osos.*1 jugador.*Sin DT/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Osos.*1 jugador.*Sin administrador/ }));
   expect(await screen.findByText('Ana')).toBeInTheDocument();
   expect(screen.getByText('Desde el 1/3/2026')).toBeInTheDocument();
   expect(screen.queryByText('Exjugador')).toBeNull();
@@ -93,7 +93,7 @@ it('muestra y carga entrenamientos', async () => {
   await waitFor(() => expect(llamadas[0]).toEqual(['POST', '/entrenamientos', expect.objectContaining({ equipo: 'e1', duracionMinutos: 90 })]));
 });
 
-it('le pasa el equipo a su DT sólo si no tiene', async () => {
+it('le pasa el equipo a su administrador sólo si no tiene', async () => {
   const { unmount } = montar('/equipos?equipo=e1');
   fireEvent.click(await screen.findByRole('tab', { name: 'Datos' }));
   fireEvent.click(screen.getByRole('button', { name: 'Crear link' }));
