@@ -20,6 +20,8 @@ type Props = {
   setRankedEnabled: (v: boolean) => void;
   duracionTiempoMinutos: string;
   setDuracionTiempoMinutos: (v: string) => void;
+  /** Qué tiene cargado ('partidos'…): modalidad, categoría y ranking quedan fijos. */
+  tiene: string | null;
   esAdmin: boolean;
   /** Sumar gente a la competencia y eliminarla. */
   esAdminOrganizacion: boolean;
@@ -43,7 +45,7 @@ export default function GeneralSection(props: Props) {
     descripcion, setDescripcion,
     rankedEnabled, setRankedEnabled,
     duracionTiempoMinutos, setDuracionTiempoMinutos,
-    esAdmin, esAdminOrganizacion, saving, onSubmit,
+    tiene, esAdmin, esAdminOrganizacion, saving, onSubmit,
     adminEmail, setAdminEmail,
     admins, onAgregarAdmin, onQuitarAdmin,
   } = props;
@@ -59,7 +61,7 @@ export default function GeneralSection(props: Props) {
           </div>
           <div>
             <label htmlFor="generalsection-modalidad" className="mb-1 block text-sm font-medium text-slate-700">Modalidad</label>
-            <select id="generalsection-modalidad" className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900" value={modalidad} onChange={(e)=>setModalidad(e.target.value as any)}>
+            <select id="generalsection-modalidad" disabled={Boolean(tiene)} aria-describedby={tiene ? 'generalsection-fijos' : undefined} className="disabled:bg-slate-100 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900" value={modalidad} onChange={(e)=>setModalidad(e.target.value as any)}>
               <option value="">—</option>
               <option value="Foam">Foam</option>
               <option value="Cloth">Cloth</option>
@@ -67,7 +69,7 @@ export default function GeneralSection(props: Props) {
           </div>
           <div>
             <label htmlFor="generalsection-categoria" className="mb-1 block text-sm font-medium text-slate-700">Categoría</label>
-            <select id="generalsection-categoria" className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900" value={categoria} onChange={(e)=>setCategoria(e.target.value as any)}>
+            <select id="generalsection-categoria" disabled={Boolean(tiene)} aria-describedby={tiene ? 'generalsection-fijos' : undefined} className="disabled:bg-slate-100 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900" value={categoria} onChange={(e)=>setCategoria(e.target.value as any)}>
               <option value="">—</option>
               <option value="Masculino">Masculino</option>
               <option value="Femenino">Femenino</option>
@@ -115,9 +117,10 @@ export default function GeneralSection(props: Props) {
           </div>
             <div className="col-span-2 md:col-span-3">
               <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700">
-                <input type="checkbox" className="h-5 w-5 rounded border-slate-300" checked={rankedEnabled} onChange={(e) => setRankedEnabled(e.target.checked)} />
+                <input type="checkbox" disabled={Boolean(tiene)} aria-describedby={tiene ? 'generalsection-fijos' : undefined} className="h-5 w-5 rounded border-slate-300" checked={rankedEnabled} onChange={(e) => setRankedEnabled(e.target.checked)} />
                 Con ranking de jugadores (pestaña Ranked)
               </label>
+              {tiene ? <p id="generalsection-fijos" className="text-xs text-slate-600">Ya tiene {tiene}: la modalidad, la categoría y el ranking no se pueden cambiar.</p> : null}
             </div>
           <button disabled={!esAdmin || saving} className={`${BTN_PRI} col-span-2 md:col-span-1`} type="submit">{saving ? 'Guardando…' : 'Guardar cambios'}</button>
         </form>

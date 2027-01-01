@@ -128,6 +128,8 @@ export type BackendTemporadaConDatos = {
 };
 
 export type BackendCompetenciaDetalleCompleto = BackendCompetenciaDetalle & {
+  /** 'partidos', 'ranking' o 'equipos inscriptos': con algo cargado, modalidad, categoría y ranking no se cambian. */
+  tiene?: string | null;
   temporadas: BackendTemporadaConDatos[];
 };
 

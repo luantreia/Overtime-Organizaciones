@@ -28,17 +28,20 @@ const CompetenciaDetallePage = () => {
   const detalle = useCompetenciaDetalle(competenciaId);
   const filtros = useFiltrosURL<'tab'>();
 
+  const esLod = detalle.datos.rankedEnabled;
+  // Una LoD no lleva equipos ni fases. Si igual tiene alguna cargada, se sigue viendo.
+  const conFases = !esLod || Object.values(detalle.fasesPorTemporada).some((fases) => fases.length > 0);
   const tabs: Tab[] = [
-    'estructura',
+    ...(esLod ? ['ranked' as const] : []),
+    ...(conFases ? ['estructura' as const] : []),
     'partidos',
     ...(detalle.puedeVideos ? ['videos' as const] : []),
-    ...(detalle.datos.rankedEnabled ? ['ranked' as const] : []),
     ...(detalle.esAdmin ? ['general' as const] : []),
   ];
   const pedida = filtros.get('tab') as Tab;
-  const tab: Tab = tabs.includes(pedida) ? pedida : 'estructura';
-  // `estructura` es la pestaña por defecto: no se escribe en la URL.
-  const setTab = (t: Tab) => filtros.set({ tab: t === 'estructura' ? null : t });
+  // La primera es la pestaña por defecto: no se escribe en la URL.
+  const tab: Tab = tabs.includes(pedida) ? pedida : tabs[0];
+  const setTab = (t: Tab) => filtros.set({ tab: t === tabs[0] ? null : t });
 
   if (!competenciaId) {
     return (
@@ -46,6 +49,11 @@ const CompetenciaDetallePage = () => {
         <h1 className="text-xl font-semibold text-slate-900">Competencia no encontrada</h1>
       </div>
     );
+  }
+
+  // Hasta saber si es una LoD no se sabe con qué pestaña abre.
+  if (detalle.loading && !detalle.organizacionId) {
+    return <p role="status" className="py-12 text-center text-sm text-slate-600">Cargando competencia…</p>;
   }
 
   const nombre = detalle.datos.nombre || 'Competencia';

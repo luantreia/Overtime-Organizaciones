@@ -13,6 +13,8 @@ import SelectorCertamen from '../components/SelectorCertamen';
 import ConfirmEliminarCompetenciaModal from '../modals/ConfirmEliminarCompetenciaModal';
 import type { CompetenciaDetalle, DatosCompetencia } from '../hooks/useCompetenciaDetalle';
 
+const mensajeDe = (err: unknown) => (err instanceof Error ? err.message : 'Probá de nuevo.');
+
 type Props = {
   competenciaId: string;
   detalle: CompetenciaDetalle;
@@ -56,6 +58,8 @@ export default function GeneralTab({ competenciaId, detalle }: Props) {
       });
       addToast({ type: 'success', title: 'Competencia actualizada' });
       await recargar();
+    } catch (err) {
+      addToast({ type: 'error', title: 'No se guardó', message: mensajeDe(err) });
     } finally {
       setSaving(false);
     }
@@ -100,6 +104,7 @@ export default function GeneralTab({ competenciaId, detalle }: Props) {
         setRankedEnabled={campo('rankedEnabled')}
         duracionTiempoMinutos={borrador.duracionTiempoMinutos}
         setDuracionTiempoMinutos={campo('duracionTiempoMinutos')}
+        tiene={detalle.tiene}
         esAdmin={esAdmin}
         esAdminOrganizacion={detalle.esAdminOrganizacion}
         saving={saving}
@@ -127,9 +132,14 @@ export default function GeneralTab({ competenciaId, detalle }: Props) {
         <ConfirmEliminarCompetenciaModal
           isOpen
           onConfirm={async () => {
-            await eliminarCompetencia(competenciaId);
-            addToast({ type: 'success', title: 'Competencia eliminada' });
-            navigate('/competencias');
+            try {
+              await eliminarCompetencia(competenciaId);
+              addToast({ type: 'success', title: 'Competencia eliminada' });
+              navigate('/competencias');
+            } catch (err) {
+              setConfirmEliminar(false);
+              addToast({ type: 'error', title: 'No se eliminó', message: mensajeDe(err) });
+            }
           }}
           onCancel={() => setConfirmEliminar(false)}
         />

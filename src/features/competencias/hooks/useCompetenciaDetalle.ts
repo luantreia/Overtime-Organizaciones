@@ -56,13 +56,14 @@ export function useCompetenciaDetalle(competenciaId: string | undefined) {
   const [datos, setDatos] = useState<DatosCompetencia>(DATOS_VACIOS);
   const [organizacionId, setOrganizacionId] = useState('');
   const [certamen, setCertamen] = useState<{ _id: string; nombre: string } | null>(null);
+  const [tiene, setTiene] = useState<string | null>(null);
   const [esAdminBackend, setEsAdminBackend] = useState<boolean | null>(null);
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [temporadas, setTemporadas] = useState<BackendTemporada[]>([]);
   const [fasesPorTemporada, setFasesPorTemporada] = useState<Record<string, BackendFase[]>>({});
   const [participacionesTemporada, setParticipacionesTemporada] = useState<Record<string, BackendParticipacionTemporada[]>>({});
   const [participacionesFase, setParticipacionesFase] = useState<Record<string, BackendParticipacionFase[]>>({});
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(competenciaId));
 
   const recargar = useCallback(async () => {
     if (!competenciaId) return;
@@ -82,6 +83,7 @@ export function useCompetenciaDetalle(competenciaId: string | undefined) {
         duracionTiempoMinutos: detalle.duracionTiempoMinutos ? String(detalle.duracionTiempoMinutos) : '',
       });
       setCertamen((detalle as any).certamen ?? null);
+      setTiene(detalle.tiene ?? null);
       setEsAdminBackend(Boolean(detalle.esAdmin));
       setAdmins((detalle.administradores as AdminUser[]) || []);
       const org = (detalle as any).organizacion;
@@ -132,6 +134,8 @@ export function useCompetenciaDetalle(competenciaId: string | undefined) {
     datos,
     organizacionId,
     certamen,
+    /** Qué tiene cargado la competencia, o null si está vacía. */
+    tiene,
     /** Lo mismo que hace falta para crear competencias en la organización. */
     puedeAgrupar: permisos ? permisos.creaCompetencias : user?.rol === 'admin',
     esAdmin,

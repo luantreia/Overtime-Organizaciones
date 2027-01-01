@@ -62,6 +62,9 @@ export default function EstructuraTab({ competenciaId, detalle }: Props) {
   const [confirmEliminarFase, setConfirmEliminarFase] = useState<{ fase: BackendFase; temporadaId: string } | null>(null);
   const [editarFase, setEditarFase] = useState<{ fase: BackendFase; temporadaId: string; value: string; tipo: TipoFase | '' } | null>(null);
 
+  const noSeElimino = (err: unknown) =>
+    addToast({ type: 'error', title: 'No se eliminó', message: err instanceof Error ? err.message : 'Probá de nuevo.' });
+
   const refrescarFases = async (temporadaId: string) => {
     const fases = await listFasesByTemporada(temporadaId);
     setFasesPorTemporada((prev) => ({ ...prev, [temporadaId]: fases }));
@@ -170,7 +173,13 @@ export default function EstructuraTab({ competenciaId, detalle }: Props) {
           isOpen
           nombre={confirmEliminarTemp.nombre}
           onConfirm={async () => {
-            await eliminarTemporada(confirmEliminarTemp._id);
+            try {
+              await eliminarTemporada(confirmEliminarTemp._id);
+            } catch (err) {
+              noSeElimino(err);
+              setConfirmEliminarTemp(null);
+              return;
+            }
             await refrescarTemporadas();
             setFasesPorTemporada((prev) => {
               const copy = { ...prev };
@@ -189,7 +198,13 @@ export default function EstructuraTab({ competenciaId, detalle }: Props) {
           isOpen
           nombre={confirmEliminarFase.fase.nombre}
           onConfirm={async () => {
-            await eliminarFase(confirmEliminarFase.fase._id);
+            try {
+              await eliminarFase(confirmEliminarFase.fase._id);
+            } catch (err) {
+              noSeElimino(err);
+              setConfirmEliminarFase(null);
+              return;
+            }
             await refrescarFases(confirmEliminarFase.temporadaId);
             setConfirmEliminarFase(null);
             addToast({ type: 'success', title: 'Fase eliminada' });
