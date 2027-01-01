@@ -7,6 +7,7 @@ export type PermisosBackend = {
   canCreateEvents: boolean;
   canManageVideos: boolean;
   canManageStats: boolean;
+  canManageTeams?: boolean;
   competencias: string[];
 };
 
@@ -23,6 +24,7 @@ export function resolverPermisos(p: PermisosBackend | null): PermisosOrganizacio
     creaCompetencias: esAdmin || !!p?.canCreateEvents,
     videos,
     stats,
+    equipos: esAdmin || !!p?.canManageTeams,
     gestiona,
     ve: (competenciaId) => videos || stats || gestiona(competenciaId),
     soloPartidos: !todas && !videos && !stats && asignadas.length === 0,

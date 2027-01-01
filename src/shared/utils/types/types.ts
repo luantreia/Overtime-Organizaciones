@@ -67,6 +67,8 @@ export interface PermisosOrganizacion {
   creaCompetencias: boolean;
   videos: boolean;
   stats: boolean;
+  /** Administra los equipos que le dieron a la organización. */
+  equipos: boolean;
   /** Organiza esa competencia. */
   gestiona: (competenciaId?: string) => boolean;
   /** La tiene que ver en las listas. */

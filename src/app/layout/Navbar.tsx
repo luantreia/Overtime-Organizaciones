@@ -12,6 +12,7 @@ import {
   TrophyIcon,
   TvIcon,
   UserCircleIcon,
+  UserGroupIcon,
 } from '@heroicons/react/24/outline';
 import BarraNavegacion from '../../shared/components/BarraNavegacion';
 import { useAuth } from '../providers/AuthContext';
@@ -49,6 +50,7 @@ export default function Navbar() {
           links: [
             ...(conCompetencias ? [{ to: '/partidos', label: 'Partidos', Icon: ClockIcon }] : []),
             ...(conCompetencias ? [{ to: '/arbitros', label: 'Árbitros', Icon: FlagIcon }] : []),
+            ...(!permisos || permisos.equipos ? [{ to: '/equipos', label: 'Equipos', Icon: UserGroupIcon }] : []),
             ...(!permisos || permisos.esAdmin ? [{ to: '/sedes', label: 'Sedes', Icon: MapPinIcon }] : []),
             { to: '/organizacion', label: 'Organización', Icon: BuildingOffice2Icon },
             ...(!permisos || permisos.creaCompetencias ? [{ to: '/actividades', label: 'Actividades', Icon: TicketIcon }] : []),
