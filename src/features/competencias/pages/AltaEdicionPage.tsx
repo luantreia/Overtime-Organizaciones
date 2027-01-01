@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import { crearEdicion, getDatosEdicion, listEquiposParaAlta, type DatosEdicion, type EquipoOpcion, type ResultadoEdicion } from '../services/altaGuiadaService';
-import { armaFixture, fixturePosible, type Borrador } from '../altaGuiada/reglas';
+import { armaFixture, avisoZonasVacias, fixturePosible, type Borrador } from '../altaGuiada/reglas';
 import {
   DURACIONES, PASOS_EDICION, alternarCategoria, armarPedidoEdicion, cambiarCategoria, categoriaCompleta, datosDe, edicionDesde, edicionVacia, elegidas,
   faltaEnCategoria, ofrecidas, pasoPermitidoEdicion, queFaltaEdicion, type BorradorEdicion, type Clave, type PasoEdicion,
@@ -233,6 +233,7 @@ function Asistente({ organizacion, certamenId }: {
             const completa = categoriaCompleta(b, c);
             const d = datosDe(datos, c);
             const pendiente = faltaEnCategoria(b, datos, c);
+            const zonasVacias = pendiente ? null : avisoZonasVacias(completa, d);
             const n = completa.equipos.length;
             const partidos = !pendiente && armaFixture(completa, d) ? fixturePosible(completa, d).partidos : 0;
             return (
@@ -245,6 +246,7 @@ function Asistente({ organizacion, certamenId }: {
                     ].join(' · ')}
                     {partidos ? <span className="hidden sm:inline"> · {cuantos(partidos, 'partido', 'partidos')}</span> : null}
                   </p>
+                  {zonasVacias ? <p className="text-xs text-amber-800">{zonasVacias}</p> : null}
                 </div>
                 <button type="button" aria-label={`${pendiente ? 'Elegir' : 'Cambiar'} ${c}`} onClick={() => irA('categorias', c)} className="min-h-[2.75rem] shrink-0 rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50">
                   {pendiente ? 'Elegir' : 'Cambiar'}

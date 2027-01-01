@@ -4,7 +4,7 @@ import { agrupar, esLod } from '../agrupar';
 import type { DatosAlta } from '../services/altaGuiadaService';
 import { Fichas, Opcion, Puerta, Recorrido, campo } from './piezas';
 import {
-  armaFixture, conCantidadDeZonas, conForma, conFormato, etiquetaZona, fixturePosible, formaDe, preguntaClasificados, recorrido, tipoInicial,
+  armaFixture, avisoZonasVacias, conCantidadDeZonas, conForma, conFormato, etiquetaZona, fixturePosible, formaDe, preguntaClasificados, recorrido, tipoInicial,
   type Borrador, type Forma, type FormatoLiga,
 } from './reglas';
 
@@ -175,6 +175,7 @@ export function PasoRevisar({ b, datos, organizacion, onChange }: Props) {
   const invitados = b.equipos.length - directos;
   const { partidos, motivo } = fixturePosible(b, datos);
   const tipo = tipoInicial(b, datos);
+  const zonasVacias = avisoZonasVacias(b, datos);
   const filas: [string, string][] = [
     ['Liga', datos ? tituloLiga(datos.competencia) : b.nueva.nombre ?? ''],
     ['Temporada', `${b.temporada.nombre.trim()}, desde el ${dia(b.temporada.fechaInicio)}`],
@@ -198,6 +199,7 @@ export function PasoRevisar({ b, datos, organizacion, onChange }: Props) {
         ))}
       </dl>
       <div className="space-y-3">
+        {zonasVacias ? <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{zonasVacias}</p> : null}
         {motivo ? (
           <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">{motivo}</p>
         ) : (

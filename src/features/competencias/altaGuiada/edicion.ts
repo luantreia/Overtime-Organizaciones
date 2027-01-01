@@ -91,7 +91,9 @@ export const cambiarCategoria = (b: BorradorEdicion, clave: Clave, nueva: Borrad
   if (nueva.formato && nueva.formato !== 'repetir') {
     for (const c of Object.keys(categorias)) {
       if (c === clave || (categorias[c].formato && categorias[c].sigueA !== clave)) continue;
-      const igual = conCantidadDeZonas(conFormato(categorias[c], null, nueva.formato), null, nueva.zonas.length);
+      // Con el mismo formato no se toca el reparto de equipos que ya hizo la persona.
+      const base = categorias[c].formato === nueva.formato ? categorias[c] : conFormato(categorias[c], null, nueva.formato);
+      const igual = conCantidadDeZonas(base, null, nueva.zonas.length);
       categorias[c] = { ...igual, clasifican: nueva.clasifican, sigueA: clave };
     }
   }

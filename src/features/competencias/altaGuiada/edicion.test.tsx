@@ -6,7 +6,7 @@ import AltaLigaPage from '../pages/AltaLigaPage';
 import SelectorCertamen from '../components/SelectorCertamen';
 import { authFetch } from '../../../shared/utils/authFetch';
 import { alternarCategoria, cambiarCategoria, edicionVacia, elegidas, ofrecidas } from './edicion';
-import { conForma, formaDe, type Forma } from './reglas';
+import { alternarEquipo, avisoZonasVacias, conForma, formaDe, type Forma } from './reglas';
 import type { DatosEdicion } from '../services/altaGuiadaService';
 
 expect.extend(toHaveNoViolations);
@@ -127,6 +127,28 @@ it('las que no eligieron formato siguen a la primera; la que elige el suyo queda
   expect(formas()).toEqual(['divisiones', 'grupos', 'divisiones']);
 });
 
+it('cambiar cuántos pasan en la primera no mueve los equipos ya repartidos en la que la sigue', () => {
+  let b = ['Foam Mixto', 'Cloth Mixto'].reduce((x, c) => alternarCategoria(x, null, c), edicionVacia());
+  b = cambiarCategoria(b, 'Foam Mixto', conForma(b.categorias['Foam Mixto'], null, 'grupos'));
+  const conEquipos = ['1', '2', '3', '4'].reduce((x, id) => alternarEquipo(x, null, { _id: id, nombre: id, afiliado: true }), b.categorias['Cloth Mixto']);
+  b = cambiarCategoria(b, 'Cloth Mixto', { ...conEquipos, equipos: conEquipos.equipos.map((e) => ({ ...e, zona: Number(e.id) < 3 ? 'A' : 'B' })) });
+  b = cambiarCategoria(b, 'Foam Mixto', { ...b.categorias['Foam Mixto'], clasifican: 1 });
+  expect(b.categorias['Cloth Mixto'].clasifican).toBe(1);
+  expect(b.categorias['Cloth Mixto'].equipos.map((e) => e.zona)).toEqual(['A', 'A', 'B', 'B']);
+});
+
+it('avisa qué divisiones o grupos no se van a crear por no tener equipos', () => {
+  const nueva = alternarCategoria(edicionVacia(), null, 'Foam Mixto').categorias['Foam Mixto'];
+  const sumar = (x: typeof nueva, id: string) => alternarEquipo(x, null, { _id: id, nombre: id, afiliado: true });
+  const divisiones = conForma(nueva, null, 'divisiones');
+  expect(avisoZonasVacias(divisiones, null)).toBe('Las divisiones se arman con los equipos: si creás sin equipos, no quedan guardadas.');
+  expect(avisoZonasVacias(sumar(divisiones, '1'), null)).toBe('División A no tiene equipos: no se va a crear.');
+  const grupos = conForma(nueva, null, 'grupos');
+  expect(avisoZonasVacias(grupos, null)).toMatch(/^Los grupos se arman con los equipos/);
+  expect(avisoZonasVacias(sumar(sumar(grupos, '1'), '2'), null)).toBeNull();
+  expect(avisoZonasVacias(conForma(nueva, null, 'juntos'), null)).toBeNull();
+});
+
 it('un fin de semana se guarda como torneo y recomienda grupos', () => {
   abrir('/competencias/edicion');
   fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Copa' } });
@@ -142,6 +164,12 @@ it('un fin de semana se guarda como torneo y recomienda grupos', () => {
   tocar(/^En divisiones/);
   fireEvent.click(within(screen.getByRole('group', { name: '¿Cuántas divisiones?' })).getByRole('button', { name: '3' }));
   expect(screen.getByRole('list', { name: 'Así queda' })).toHaveTextContent('3 divisiones→Un campeón en cada una');
+  tocar('Seguir');
+  tocar('Seguir');
+  expect(screen.getByText(/^Las divisiones se arman con los equipos/)).toBeInTheDocument();
+  tocar('Guardar');
+  expect(screen.getByText(/^Las divisiones se arman con los equipos/)).toBeInTheDocument();
+  tocar('Cambiar Foam Mixto');
   tocar(/^Todos contra todos/);
   tocar('No, gana el primero');
   tocar('Seguir');

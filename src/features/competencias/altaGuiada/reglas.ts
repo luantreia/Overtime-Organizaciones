@@ -130,6 +130,18 @@ export const conForma = (b: Borrador, datos: DatosAlta | null, forma: Forma): Bo
   return forma === 'divisiones' ? conCantidadDeZonas(nuevo, datos, 2) : nuevo;
 };
 
+/** Los grupos y divisiones se guardan en cada equipo: los que quedan vacíos no se crean, y hay que decirlo. */
+export const avisoZonasVacias = (b: Borrador, datos: DatosAlta | null): string | null => {
+  const vacias = b.zonas.filter((z) => !b.equipos.some((e) => e.zona === z));
+  if (b.zonas.length < 2 || !vacias.length) return null;
+  const grupos = tipoInicial(b, datos) === 'grupo';
+  if (vacias.length === b.zonas.length) {
+    return `${grupos ? 'Los grupos' : 'Las divisiones'} se arman con los equipos: si creás sin equipos, no quedan ${grupos ? 'guardados' : 'guardadas'}.`;
+  }
+  const nombres = vacias.map((z) => etiquetaZona(z, tipoInicial(b, datos))).join(', ');
+  return vacias.length === 1 ? `${nombres} no tiene equipos: no se va a crear.` : `${nombres} no tienen equipos: no se van a crear.`;
+};
+
 /** Lo que se va a jugar, en orden, para mostrarlo antes de crear. */
 export const recorrido = (b: Borrador, datos: DatosAlta | null): string[] => {
   if (b.formato === 'repetir') return datos?.anterior?.fases.map((f) => f.nombre) ?? [];
