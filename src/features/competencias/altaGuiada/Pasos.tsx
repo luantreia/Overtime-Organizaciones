@@ -3,8 +3,10 @@ import type { BackendCompetencia } from '../services/competenciasService';
 import { agrupar, esLod } from '../agrupar';
 import type { DatosAlta } from '../services/altaGuiadaService';
 import { Fichas, Opcion, Puerta, Recorrido, campo } from './piezas';
+import CamposReglas from '../movimientos/CamposReglas';
+import { efecto, noAlcanzan, resumenReglas } from '../movimientos/reglas';
 import {
-  armaFixture, avisoZonasVacias, conCantidadDeZonas, conForma, conFormato, etiquetaZona, fixturePosible, formaDe, preguntaClasificados, recorrido, tipoInicial,
+  armaFixture, avisoSinDefinir, avisoZonasVacias, conCantidadDeZonas, conForma, conFormato, etiquetaZona, fixturePosible, formaDe, preguntaClasificados, recorrido, reglasDe, tamanos, tipoInicial,
   type Borrador, type Forma, type FormatoLiga,
 } from './reglas';
 
@@ -148,6 +150,19 @@ export function PasoComo({ b, datos, onChange, recomendada }: Props & { recomend
             <Fichas titulo={porGrupo ? '¿Cuántos grupos?' : '¿Cuántas divisiones?'} valor={b.zonas.length} onChange={(n) => onChange(conCantidadDeZonas(b, datos, n))}
               opciones={[2, 3, 4].map((n) => ({ valor: n, texto: String(n) }))} />
           ) : null}
+          {forma === 'divisiones' ? (
+            <>
+              <Fichas<1 | 2> titulo="¿Cuántos torneos hay en el año?" valor={reglasDe(b).torneos} onChange={(torneos) => onChange({ ...b, torneos })}
+                opciones={[{ valor: 1, texto: 'Uno solo' }, { valor: 2, texto: 'Apertura y Clausura' }]} />
+              <section aria-labelledby="alta-ascensos" className="space-y-3">
+                <div>
+                  <h2 id="alta-ascensos" className="text-sm font-semibold text-slate-900">Ascensos y descensos</h2>
+                  <p className="text-xs text-slate-600">{reglasDe(b).torneos === 2 ? 'Al terminar cada torneo. Después podés poner reglas distintas en cada uno.' : 'Al terminar el torneo.'}</p>
+                </div>
+                <CamposReglas reglas={reglasDe(b).movimientos} divisiones={tamanos(b)} onChange={(movimientos) => onChange({ ...b, movimientos })} />
+              </section>
+            </>
+          ) : null}
           {preguntaClasificados(b, datos) ? (
             <Fichas<number | 'todos'>
               titulo={porGrupo ? '¿Cuántos pasan de cada grupo?' : '¿Cuántos pasan a los playoffs?'}
@@ -175,7 +190,8 @@ export function PasoRevisar({ b, datos, organizacion, onChange }: Props) {
   const invitados = b.equipos.length - directos;
   const { partidos, motivo } = fixturePosible(b, datos);
   const tipo = tipoInicial(b, datos);
-  const zonasVacias = avisoZonasVacias(b, datos);
+  const reglas = formaDe(b) === 'divisiones' ? reglasDe(b) : null;
+  const avisos = [avisoZonasVacias(b, datos), avisoSinDefinir(b, datos), reglas && noAlcanzan(reglas.movimientos, tamanos(b))].filter(Boolean);
   const filas: [string, string][] = [
     ['Liga', datos ? tituloLiga(datos.competencia) : b.nueva.nombre ?? ''],
     ['Temporada', `${b.temporada.nombre.trim()}, desde el ${dia(b.temporada.fechaInicio)}`],
@@ -187,6 +203,10 @@ export function PasoRevisar({ b, datos, organizacion, onChange }: Props) {
       ? [directos && `${equiposTexto(directos)} ${directos === 1 ? 'entra' : 'entran'} directo`, invitados && `${equiposTexto(invitados)} con invitación`].filter(Boolean).join(' y ')
       : 'Ninguno por ahora'],
     ...(b.zonas.length > 1 ? [[tipo === 'grupo' ? 'Grupos' : 'Divisiones', b.zonas.map((z) => `${etiquetaZona(z, tipo)}: ${b.equipos.filter((e) => e.zona === z).length}`).join(' · ')] as [string, string]] : []),
+    ...(reglas ? [
+      ['Torneos', reglas.torneos === 2 ? 'Apertura y Clausura' : 'Uno en el año'],
+      ['Ascensos', `${resumenReglas(reglas.movimientos)}. ${efecto(reglas.movimientos, tamanos(b))}`],
+    ] as [string, string][] : []),
   ];
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -199,7 +219,7 @@ export function PasoRevisar({ b, datos, organizacion, onChange }: Props) {
         ))}
       </dl>
       <div className="space-y-3">
-        {zonasVacias ? <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{zonasVacias}</p> : null}
+        {avisos.map((a) => <p key={a} className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{a}</p>)}
         {motivo ? (
           <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">{motivo}</p>
         ) : (

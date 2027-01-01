@@ -82,7 +82,8 @@ export const categoriaCompleta = (b: BorradorEdicion, clave: Clave): Borrador =>
   return { ...c, temporada: b.temporada, nueva: { ...c.nueva, tipo: b.tipo, nombre: `${b.nombre.trim()} ${clave}` } };
 };
 
-const mismoFormato = (x: Borrador, y: Borrador) => x.formato === y.formato && x.clasifican === y.clasifican && x.zonas.length === y.zonas.length;
+const mismoFormato = (x: Borrador, y: Borrador) => x.formato === y.formato && x.clasifican === y.clasifican && x.zonas.length === y.zonas.length
+  && x.torneos === y.torneos && x.movimientos === y.movimientos;
 
 /** Al elegir cómo se juega una, las que todavía no tienen formato la siguen hasta que elijan el suyo: casi siempre es igual. */
 export const cambiarCategoria = (b: BorradorEdicion, clave: Clave, nueva: Borrador): BorradorEdicion => {
@@ -94,7 +95,7 @@ export const cambiarCategoria = (b: BorradorEdicion, clave: Clave, nueva: Borrad
       // Con el mismo formato no se toca el reparto de equipos que ya hizo la persona.
       const base = categorias[c].formato === nueva.formato ? categorias[c] : conFormato(categorias[c], null, nueva.formato);
       const igual = conCantidadDeZonas(base, null, nueva.zonas.length);
-      categorias[c] = { ...igual, clasifican: nueva.clasifican, sigueA: clave };
+      categorias[c] = { ...igual, clasifican: nueva.clasifican, torneos: nueva.torneos, movimientos: nueva.movimientos, sigueA: clave };
     }
   }
   return { ...b, categorias };

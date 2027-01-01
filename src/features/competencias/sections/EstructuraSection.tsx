@@ -10,6 +10,7 @@ import CrearFaseModal from '../modals/CrearFaseModal';
 import JugadoresTemporadaModal from '../modals/JugadoresTemporadaModal';
 import GestionEquiposTemporadaModal from '../modals/GestionEquiposTemporadaModal';
 import GestionParticipantesFaseModal from '../modals/GestionFaseModal';
+import MovimientosModal from '../movimientos/MovimientosModal';
 import ConfirmModal from '../../../shared/components/ConfirmModal/ConfirmModal';
 import { TablaPosiciones } from '../../../shared/components/TablaPosiciones';
 import { VisualBracket } from '../components/VisualBracket';
@@ -92,6 +93,12 @@ function mapParticipacionesFase(participaciones: BackendParticipacionFase[]) {
     clasificado: p.clasificado,
     eliminado: p.eliminado,
   }));
+}
+
+/** Las divisiones de una fase, de arriba hacia abajo. Vacío si no tiene al menos dos. */
+function divisionesDe(participaciones: BackendParticipacionFase[]) {
+  const nombres = [...new Set(participaciones.flatMap((p) => p.division || []))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+  return nombres.length < 2 ? [] : nombres.map((nombre) => ({ nombre, equipos: participaciones.filter((p) => p.division === nombre).length }));
 }
 
 // ─── PlayoffBracketOverview (fuera del render para evitar re-mounts) ──────────
@@ -301,6 +308,8 @@ export default function EstructuraSection(props: Props) {
   const [confirmReabrirFase,   setConfirmReabrirFase]   = useState<{ fase: BackendFase; temporadaId: string } | null>(null);
   const [partidosPendientes, setPartidosPendientes] = useState(0);
   const [savingFaseAction, setSavingFaseAction]         = useState(false);
+
+  const [faseMovimientos, setFaseMovimientos] = useState<{ fase: BackendFase; temporadaId: string } | null>(null);
 
   // ── Other modals ──────────────────────────────────────────────────────────
   const [openCrearFase, setOpenCrearFase] = useState<{ open: boolean; temporadaId?: string }>({ open: false });
@@ -563,6 +572,16 @@ export default function EstructuraSection(props: Props) {
                               >
                                 Gestionar fase →
                               </button>
+
+                              {f.tipo === 'liga' && esAdmin && divisionesDe(participantesFase).length ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setFaseMovimientos({ fase: f, temporadaId: t._id })}
+                                  className="min-h-11 text-sm font-semibold text-brand-700 hover:underline"
+                                >
+                                  Ascensos y descensos
+                                </button>
+                              ) : null}
 
                               {esGrupoOLiga && esAdmin && (
                                 esFinalizada ? (
@@ -861,6 +880,16 @@ export default function EstructuraSection(props: Props) {
         onCancel={() => setConfirmReabrirFase(null)}
       />
 
+
+      {faseMovimientos ? (
+        <MovimientosModal
+          fase={faseMovimientos.fase}
+          divisiones={divisionesDe(participacionesFasePorId[faseMovimientos.fase._id] || [])}
+          hayPromocion={(fasesPorTemporada[faseMovimientos.temporadaId] || []).some((f) => f.tipo === 'promocion')}
+          onClose={() => setFaseMovimientos(null)}
+          onCambio={onRefresh}
+        />
+      ) : null}
 
       {/* Crear fase */}
       <CrearFaseModal

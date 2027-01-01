@@ -12,7 +12,10 @@ export type TemporadaAnterior = {
   fases: { nombre: string; tipo: TipoFase }[];
   preguntaClasificados: boolean;
   clasifican: number;
-  equipos: { equipo: string; zona: string | null; cambio: 'asciende' | 'desciende' | null }[];
+  /** El torneo del que salen las divisiones, si su tabla todavía puede cambiar. */
+  tablaAbierta?: string | null;
+  /** Con reglas de ascenso trae el motivo. `aDefinir`: falta la promoción; `zona` es donde estaba. */
+  equipos: { equipo: string; zona: string | null; cambio: 'asciende' | 'desciende' | null; motivo?: string; aDefinir?: boolean }[];
 };
 
 export type DatosAlta = {

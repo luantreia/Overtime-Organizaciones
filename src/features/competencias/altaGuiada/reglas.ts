@@ -3,6 +3,7 @@
  * Sin React ni red, para poder probarlas. El backend vuelve a validar todo (altaGuiadaPura.js).
  */
 import type { DatosAlta, EquipoOpcion, TipoFase } from '../services/altaGuiadaService';
+import { REGLAS_POR_DEFECTO, type Reglas } from '../movimientos/reglas';
 
 export type FormatoLiga = 'liga' | 'liga_playoff' | 'grupos_playoff' | 'eliminacion';
 /** Cómo se reparten los equipos: la primera pregunta del formato. Sale de `formato` y `zonas`, no se guarda. */
@@ -21,6 +22,9 @@ export type Borrador = {
   sigueA?: string;
   clasifican: number | 'todos';
   zonas: string[];
+  /** Sólo en divisiones: un torneo en el año, o Apertura y Clausura. */
+  torneos?: 1 | 2;
+  movimientos?: Reglas;
   equipos: EquipoElegido[];
   /** null: lo que convenga según los equipos. */
   fixture: boolean | null;
@@ -33,6 +37,8 @@ export type PedidoAlta = {
   copiarDe?: string;
   formato?: FormatoLiga;
   clasifican: number;
+  torneos?: 1 | 2;
+  movimientos?: Reglas;
   equipos: { equipo: string; zona?: string }[];
   generarFixture: boolean;
 };
@@ -130,6 +136,29 @@ export const conForma = (b: Borrador, datos: DatosAlta | null, forma: Forma): Bo
   return forma === 'divisiones' ? conCantidadDeZonas(nuevo, datos, 2) : nuevo;
 };
 
+/** Con divisiones, cuántos torneos y quién sube y baja; si no las tocó, lo que se propone. */
+export const reglasDe = (b: Borrador) => ({ torneos: b.torneos ?? 1, movimientos: b.movimientos ?? REGLAS_POR_DEFECTO });
+
+/** Cuántos equipos hay en cada división, para decir qué hacen las reglas. */
+export const tamanos = (b: Borrador) => b.zonas.map((z) => ({ nombre: z, equipos: b.equipos.filter((e) => e.zona === z).length }));
+
+/** Lo que la tabla del torneo anterior dice de este equipo, mientras siga en la división que le tocaba. */
+export const segunLaTabla = (b: Borrador, datos: DatosAlta | null, id: string) => {
+  const e = b.formato === 'repetir' ? datos?.anterior?.equipos.find((x) => x.equipo === id) : undefined;
+  return e && b.equipos.every((x) => x.id !== id || x.zona === e.zona) ? e : null;
+};
+
+/** Al repetir con la tabla abierta o la promoción sin jugar, las divisiones pueden no ser las definitivas. */
+export const avisoSinDefinir = (b: Borrador, datos: DatosAlta | null): string | null => {
+  if (b.formato !== 'repetir' || !datos?.anterior) return null;
+  const { tablaAbierta, nombre } = datos.anterior;
+  if (tablaAbierta) return `${tablaAbierta} ${nombre} todavía no terminó: las divisiones salen de la tabla de hoy y pueden cambiar.`;
+  const pendientes = b.equipos.filter((e) => segunLaTabla(b, datos, e.id)?.aDefinir).map((e) => e.nombre);
+  if (!pendientes.length) return null;
+  const nombres = pendientes.length > 1 ? `${pendientes.slice(0, -1).join(', ')} y ${pendientes[pendientes.length - 1]}` : pendientes[0];
+  return `Falta jugar la promoción: ${nombres} ${pendientes.length > 1 ? 'quedan en la división que tenían' : 'queda en la división que tenía'}. Conviene esperar el resultado o elegir su división a mano.`;
+};
+
 /** Los grupos y divisiones se guardan en cada equipo: los que quedan vacíos no se crean, y hay que decirlo. */
 export const avisoZonasVacias = (b: Borrador, datos: DatosAlta | null): string | null => {
   const vacias = b.zonas.filter((z) => !b.equipos.some((e) => e.zona === z));
@@ -149,7 +178,13 @@ export const recorrido = (b: Borrador, datos: DatosAlta | null): string[] => {
   switch (formaDe(b)) {
     case 'juntos': return ['Todos contra todos', ...(b.formato === 'liga_playoff' ? [`Playoffs (${pasan})`] : []), 'Campeón'];
     case 'grupos': return [`${b.zonas.length} grupos`, `Playoffs (${pasan})`, 'Campeón'];
-    case 'divisiones': return [`${b.zonas.length} divisiones`, 'Un campeón en cada una'];
+    case 'divisiones': {
+      const { torneos, movimientos } = reglasDe(b);
+      const promocion = movimientos.promocion ? ['Promoción'] : [];
+      return torneos === 2
+        ? [`${b.zonas.length} divisiones`, 'Apertura', ...promocion, 'Clausura', ...promocion]
+        : [`${b.zonas.length} divisiones`, 'Un campeón en cada una', ...promocion];
+    }
     case 'cruces': return ['Playoffs', 'Campeón'];
     default: return [];
   }
@@ -241,6 +276,7 @@ export const armarPedido = (b: Borrador, datos: DatosAlta | null, organizacion: 
     temporada: { nombre: nombre.trim(), fechaInicio, ...(fechaFin ? { fechaFin } : {}) },
     ...(b.formato === 'repetir' ? { copiarDe: datos?.anterior?._id } : { formato: b.formato as FormatoLiga }),
     clasifican,
+    ...(formaDe(b) === 'divisiones' ? reglasDe(b) : {}),
     equipos: b.equipos.map((e) => ({ equipo: e.id, ...(e.zona ? { zona: e.zona } : {}) })),
     generarFixture: armaFixture(b, datos),
   };

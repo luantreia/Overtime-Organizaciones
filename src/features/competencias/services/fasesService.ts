@@ -1,5 +1,6 @@
 import { authFetch } from '../../../shared/utils/authFetch';
 import type { ReglaDeArbitraje } from '../../arbitros/ReglaArbitraje';
+import type { Reglas } from '../movimientos/reglas';
 import type { ResultadoSorteo } from '../../arbitros/arbitrosService';
 
 export type BackendFase = {
@@ -35,6 +36,8 @@ export type BackendFase = {
       destinoPerdedores?: string | null;
       estrategiaSembrado?: 'posicion_directa' | 'manual' | 'aleatorio';
     };
+    /** Ascensos y descensos. Tiene su propia ruta: ver movimientosService. */
+    movimientos?: Reglas | null;
     playoff?: {
       formato?: 'simple' | 'doble_eliminacion';
       idaYVuelta?: boolean;
@@ -77,6 +80,8 @@ export async function generarFixture(faseId: string) {
   return authFetch<{ mensaje: string; cantidad?: number; arbitraje?: ResultadoSorteo | null }>(`/fases/${faseId}/generar-fixture`, { method: 'POST' });
 }
 
+/** null: el torneo no lleva promoción. */
+export type PromocionArmada = { partidos: number; aviso: string | null };
 export type CrucesArmados = {
   fase: string;
   nombre: string;
@@ -88,7 +93,7 @@ export type CrucesArmados = {
 
 /** Con partidos sin jugar el backend contesta 409 y dice cuántos: `forzar` la cierra igual. */
 export async function finalizarFase(faseId: string, forzar = false) {
-  return authFetch<{ mensaje: string; detalles?: { ganadores?: number; campeon?: string | null; cruces?: CrucesArmados[] } }>(
+  return authFetch<{ mensaje: string; detalles?: { ganadores?: number; campeon?: string | null; cruces?: CrucesArmados[]; promocion?: PromocionArmada | null } }>(
     `/fases/${faseId}/finalizar`, { method: 'POST', body: { forzar } });
 }
 

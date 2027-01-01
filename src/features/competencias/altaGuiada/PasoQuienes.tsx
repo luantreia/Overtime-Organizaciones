@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { DatosAlta, EquipoOpcion } from '../services/altaGuiadaService';
 import { Fichas, campo } from './piezas';
-import { alternarEquipo, conCantidadDeZonas, etiquetaZona, opcionesZonas, tipoInicial, type Borrador } from './reglas';
+import { alternarEquipo, conCantidadDeZonas, etiquetaZona, opcionesZonas, segunLaTabla, tipoInicial, type Borrador } from './reglas';
 
 const plano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
@@ -28,7 +28,6 @@ export default function PasoQuienes({ b, datos, todos, errorEquipos, onReintenta
     [datos, todos],
   );
   const jugaronAnterior = useMemo(() => new Set((datos?.anterior?.equipos ?? []).map((e) => e.equipo)), [datos]);
-  const cambios = useMemo(() => new Map((datos?.anterior?.equipos ?? []).map((e) => [e.equipo, e.cambio])), [datos]);
   const elegidos = new Map(b.equipos.map((e) => [e.id, e]));
 
   const lista = useMemo(() => {
@@ -43,8 +42,9 @@ export default function PasoQuienes({ b, datos, todos, errorEquipos, onReintenta
   const visibles = lista.filter((e) => (termino ? plano(e.nombre).includes(termino) : e.verificado || conocidos.has(e._id)));
 
   const detalle = (e: EquipoOpcion) => {
-    const cambio = b.formato === 'repetir' ? cambios.get(e._id) : null;
-    if (cambio) return `${cambio === 'asciende' ? '↑ Ascendió' : '↓ Descendió'} · Entra directo`;
+    const tabla = segunLaTabla(b, datos, e._id);
+    if (tabla?.aDefinir) return tabla.motivo ?? 'A definir';
+    if (tabla?.cambio) return `${tabla.cambio === 'asciende' ? '↑' : '↓'} ${tabla.motivo ?? (tabla.cambio === 'asciende' ? 'Ascendió' : 'Descendió')} · Entra directo`;
     if (!conocidos.has(e._id)) return 'Le llega una invitación';
     return `${e.afiliado ? 'Afiliado' : 'Ya la jugó'} · Entra directo`;
   };
