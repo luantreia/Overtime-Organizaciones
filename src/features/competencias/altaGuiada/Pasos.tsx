@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { BackendCompetencia } from '../services/competenciasService';
-import { agrupar } from '../agrupar';
+import { agrupar, esLod } from '../agrupar';
 import type { DatosAlta } from '../services/altaGuiadaService';
 import { Fichas, Opcion, campo } from './piezas';
 import {
@@ -13,13 +13,15 @@ type Props = { b: Borrador; datos: DatosAlta | null; organizacion: string; onCha
 export const tituloLiga = (c: { nombre?: string; modalidad?: string; categoria?: string }) =>
   c.nombre || [c.modalidad, c.categoria].filter(Boolean).join(' ') || 'Liga sin nombre';
 
-export function PasoQue({ b, ligas, puedeCrear, cargando, error, onElegir, onEdicion, onReintentar }: {
+export function PasoQue({ b, ligas, puedeCrear, cargando, error, onElegir, onEdicion, onLod, onReintentar }: {
   b: Borrador; ligas: BackendCompetencia[]; puedeCrear: boolean; cargando: boolean; error: boolean;
   onElegir: (ligaId: string) => void; onReintentar: () => void;
   /** Una competencia con varias categorías, o una nueva (null). */
   onEdicion: (certamenId: string | null) => void;
+  onLod: () => void;
 }) {
-  const opciones = agrupar(ligas);
+  // Una LoD no se arma otra vez: sigue sola, cuarto a cuarto.
+  const opciones = agrupar(ligas).filter((g) => !esLod(g));
   return (
     <div className="space-y-4">
       {cargando ? <p className="text-sm text-slate-600">Buscando tus ligas…</p> : null}
@@ -42,9 +44,14 @@ export function PasoQue({ b, ligas, puedeCrear, cargando, error, onElegir, onEdi
       {puedeCrear ? (
         <section aria-labelledby="alta-nueva">
           <h2 id="alta-nueva" className="mb-2 text-sm font-semibold text-slate-900">Algo que nunca se jugó</h2>
-          <Opcion titulo="Una liga o torneo nuevo" elegida={false} onClick={() => onEdicion(null)}>
-            Arranca de cero, con una o varias categorías.
-          </Opcion>
+          <div className="grid gap-2 md:grid-cols-2">
+            <Opcion titulo="Una liga o torneo nuevo" elegida={false} onClick={() => onEdicion(null)}>
+              Con equipos. Arranca de cero, con una o varias categorías.
+            </Opcion>
+            <Opcion titulo="Una LoD" elegida={false} onClick={onLod}>
+              Con ranking de jugadores: los equipos se arman en cada fecha.
+            </Opcion>
+          </div>
         </section>
       ) : null}
       {!cargando && !error && !ligas.length && !puedeCrear ? (

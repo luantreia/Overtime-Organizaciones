@@ -6,6 +6,9 @@ const MODALIDADES = ['Foam', 'Cloth'];
 const CATEGORIAS = ['Masculino', 'Femenino', 'Mixto', 'Libre'];
 const lugar = (c: BackendCompetencia) => MODALIDADES.indexOf(c.modalidad ?? '') * 10 + CATEGORIAS.indexOf(c.categoria ?? '');
 
+/** Una LoD: todas llevan ranking de jugadores. No tiene ediciones, va por cuartos del año. */
+export const esLod = (g: Pick<Grupo, 'categorias'>) => g.categorias.every((c) => c.rankedEnabled);
+
 /** Junta las categorías de una misma competencia. La que no pertenece a ninguna queda sola. */
 export function agrupar(competencias: BackendCompetencia[]): Grupo[] {
   const grupos = new Map<string, Grupo>();

@@ -46,6 +46,14 @@ export const getDatosEdicion = (certamenId: string) => authFetch<DatosEdicion>(`
 export const crearEdicion = (body: PedidoEdicion) =>
   authFetch<ResultadoEdicion>('/certamenes/alta-guiada', { method: 'POST', body: body as unknown as Record<string, unknown> });
 
+export type PedidoLod = { categorias: { modalidad: string; categoria: string }[] }
+  & ({ certamenId: string } | { competenciaId: string } | { organizacion: string; nombre: string });
+export type ResultadoLod = { certamenId: string; nombre: string; categorias: { _id: string; modalidad: string; categoria: string }[] };
+
+/** Crea una LoD o le suma modalidades. */
+export const altaLod = (body: PedidoLod) =>
+  authFetch<ResultadoLod>('/certamenes/lod', { method: 'POST', body: body as unknown as Record<string, unknown> });
+
 /** Todos los equipos de una vez (así la búsqueda es inmediata), marcando los afiliados directos. */
 export const listEquiposParaAlta = async (organizacionId: string): Promise<EquipoOpcion[]> => {
   const [equipos, afiliaciones] = await Promise.all([

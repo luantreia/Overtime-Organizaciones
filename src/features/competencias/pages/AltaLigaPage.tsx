@@ -171,7 +171,7 @@ function Asistente({ organizacion }: { organizacion: NonNullable<ReturnType<type
         <>
           {paso === 'que' ? (
             <PasoQue b={b} ligas={visibles} puedeCrear={permisos.creaCompetencias} cargando={!ligas && !errorLigas} error={errorLigas} onElegir={elegir}
-              onEdicion={(certamen) => navigate(`/competencias/edicion${certamen ? `?certamen=${certamen}` : ''}`)} onReintentar={cargarLigas} />
+              onEdicion={(certamen) => navigate(`/competencias/edicion${certamen ? `?certamen=${certamen}` : ''}`)} onLod={() => navigate('/competencias/lod')} onReintentar={cargarLigas} />
           ) : null}
           {paso === 'cuando' ? <PasoCuando valor={b.temporada} onChange={(temporada) => setB({ ...b, temporada })} /> : null}
           {paso === 'como' ? <PasoComo {...comunes} /> : null}

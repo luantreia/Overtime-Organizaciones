@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrganizacion';
 import { Link } from 'react-router-dom';
 import { BTN_PRI, CAMPO, SELECTOR } from '../../jornadas/estilos';
-import { agrupar } from '../agrupar';
+import { agrupar, esLod } from '../agrupar';
 import { useFiltrosURL } from '../../../shared/hooks/useFiltrosURL';
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import {
@@ -82,6 +82,8 @@ const CompetenciasOrgPage = () => {
               return matchTexto && matchEstado;
             });
             const grupos = agrupar(filtradas);
+            // Sobre todas, no sobre las filtradas: la búsqueda puede esconder una categoría sin ranking.
+            const lods = new Set(agrupar(competencias).filter(esLod).map((g) => g.id));
             const total = grupos.length;
             const totalPages = Math.max(1, Math.ceil(total / pageSize));
             const currentPage = Math.min(page, totalPages);
@@ -97,11 +99,15 @@ const CompetenciasOrgPage = () => {
                   </p>
                 ) : (
                   <div className="grid gap-3 md:grid-cols-2">
-                    {pageItems.map(({ id, nombre, esGrupo, categorias: [c, ...resto] }) => (esGrupo ? (
+                    {pageItems.map(({ id, nombre, esGrupo, categorias: [c, ...resto] }) => (esGrupo || lods.has(id) ? (
                       <article key={id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
                         <div className="flex flex-wrap items-center justify-between gap-x-3">
                           <h2 className="text-base font-semibold text-slate-900">{nombre}</h2>
-                          {puedeArmar && ![c, ...resto].every((k) => k.rankedEnabled) ? (
+                          {lods.has(id) ? (permisos.creaCompetencias ? (
+                            <Link to={`/competencias/lod?${esGrupo ? 'certamen' : 'competencia'}=${id}`} aria-label={`Sumar modalidad a ${nombre}`} className="inline-flex min-h-[2.75rem] items-center text-sm font-semibold text-brand-700 hover:underline">
+                              Sumar modalidad
+                            </Link>
+                          ) : null) : puedeArmar ? (
                             <Link to={`/competencias/edicion?certamen=${id}`} aria-label={`Armar otra edición de ${nombre}`} className="inline-flex min-h-[2.75rem] items-center text-sm font-semibold text-brand-700 hover:underline">
                               Armar otra edición
                             </Link>
