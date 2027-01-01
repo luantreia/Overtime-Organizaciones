@@ -101,7 +101,7 @@ const CompetenciasOrgPage = () => {
                       <article key={id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
                         <div className="flex flex-wrap items-center justify-between gap-x-3">
                           <h2 className="text-base font-semibold text-slate-900">{nombre}</h2>
-                          {puedeArmar ? (
+                          {puedeArmar && ![c, ...resto].every((k) => k.rankedEnabled) ? (
                             <Link to={`/competencias/edicion?certamen=${id}`} aria-label={`Armar otra edición de ${nombre}`} className="inline-flex min-h-[2.75rem] items-center text-sm font-semibold text-brand-700 hover:underline">
                               Armar otra edición
                             </Link>
