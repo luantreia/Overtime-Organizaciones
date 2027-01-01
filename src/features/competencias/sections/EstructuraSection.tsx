@@ -10,6 +10,7 @@ import CrearFaseModal from '../modals/CrearFaseModal';
 import JugadoresTemporadaModal from '../modals/JugadoresTemporadaModal';
 import GestionEquiposTemporadaModal from '../modals/GestionEquiposTemporadaModal';
 import GestionParticipantesFaseModal from '../modals/GestionFaseModal';
+import BajaEquipoModal, { type EquipoDelTorneo } from '../movimientos/BajaEquipoModal';
 import MovimientosModal from '../movimientos/MovimientosModal';
 import ConfirmModal from '../../../shared/components/ConfirmModal/ConfirmModal';
 import { TablaPosiciones } from '../../../shared/components/TablaPosiciones';
@@ -92,6 +93,7 @@ function mapParticipacionesFase(participaciones: BackendParticipacionFase[]) {
     posicion: p.posicion,
     clasificado: p.clasificado,
     eliminado: p.eliminado,
+    seBajo: !!p.baja,
   }));
 }
 
@@ -99,6 +101,13 @@ function mapParticipacionesFase(participaciones: BackendParticipacionFase[]) {
 function divisionesDe(participaciones: BackendParticipacionFase[]) {
   const nombres = [...new Set(participaciones.flatMap((p) => p.division || []))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
   return nombres.length < 2 ? [] : nombres.map((nombre) => ({ nombre, equipos: participaciones.filter((p) => p.division === nombre).length }));
+}
+
+function equiposDe(participaciones: BackendParticipacionFase[]): EquipoDelTorneo[] {
+  return participaciones.flatMap((p) => {
+    const equipo = typeof p.participacionTemporada === 'string' ? null : p.participacionTemporada?.equipo;
+    return equipo && typeof equipo !== 'string' ? [{ id: equipo._id, nombre: equipo.nombre ?? 'Equipo', seBajo: !!p.baja }] : [];
+  }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 
 // ─── PlayoffBracketOverview (fuera del render para evitar re-mounts) ──────────
@@ -310,6 +319,8 @@ export default function EstructuraSection(props: Props) {
   const [savingFaseAction, setSavingFaseAction]         = useState(false);
 
   const [faseMovimientos, setFaseMovimientos] = useState<{ fase: BackendFase; temporadaId: string } | null>(null);
+
+  const [faseBaja, setFaseBaja] = useState<BackendFase | null>(null);
 
   // ── Other modals ──────────────────────────────────────────────────────────
   const [openCrearFase, setOpenCrearFase] = useState<{ open: boolean; temporadaId?: string }>({ open: false });
@@ -580,6 +591,12 @@ export default function EstructuraSection(props: Props) {
                                   className="min-h-11 text-sm font-semibold text-brand-700 hover:underline"
                                 >
                                   Ascensos y descensos
+                                </button>
+                              ) : null}
+
+                              {esGrupoOLiga && esAdmin && !esFinalizada && participantesFase.length ? (
+                                <button type="button" onClick={() => setFaseBaja(f)} className="min-h-11 text-sm font-semibold text-slate-700 hover:underline">
+                                  Bajar un equipo
                                 </button>
                               ) : null}
 
@@ -889,6 +906,10 @@ export default function EstructuraSection(props: Props) {
           onClose={() => setFaseMovimientos(null)}
           onCambio={onRefresh}
         />
+      ) : null}
+
+      {faseBaja ? (
+        <BajaEquipoModal fase={faseBaja} equipos={equiposDe(participacionesFasePorId[faseBaja._id] || [])} onClose={() => setFaseBaja(null)} onCambio={onRefresh} />
       ) : null}
 
       {/* Crear fase */}

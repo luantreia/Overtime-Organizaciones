@@ -18,8 +18,7 @@ export const REGLAS_POR_DEFECTO: Reglas = {
 };
 
 type Pregunta<K extends keyof Reglas = keyof Reglas> = { [C in K]: { campo: C; titulo: string; opciones: { valor: Reglas[C]; texto: string }[] } }[K];
-// Falta `bajaEnCurso`: se pregunta recién cuando el backend la aplique.
-export const PREGUNTAS: Pregunta<Exclude<keyof Reglas, 'descienden' | 'ascienden' | 'promocion' | 'bajaEnCurso'>>[] = [
+export const PREGUNTAS: Pregunta<Exclude<keyof Reglas, 'descienden' | 'ascienden' | 'promocion'>>[] = [
   { campo: 'promocionEmpatada', titulo: 'Si la promoción termina empatada', opciones: [
     { valor: 'cancha', texto: 'Se desempata en la cancha, según el reglamento' },
     { valor: 'queda_el_de_arriba', texto: 'Se queda el de la división de arriba' },
@@ -28,6 +27,11 @@ export const PREGUNTAS: Pregunta<Exclude<keyof Reglas, 'descienden' | 'ascienden
     { valor: 'perdedor_promocion', texto: 'El que perdió la promoción' },
     { valor: 'siguiente_de_abajo', texto: 'El siguiente de la división de abajo' },
     { valor: 'nadie', texto: 'Nadie: la división queda con menos' },
+  ] },
+  { campo: 'bajaEnCurso', titulo: 'Si un equipo se baja con el torneo empezado', opciones: [
+    { valor: 'pierde_lo_que_falta', texto: 'Pierde los partidos que le faltan' },
+    { valor: 'anula_sus_partidos', texto: 'No cuenta ninguno de sus partidos' },
+    { valor: 'segun_lo_jugado', texto: 'Depende de si jugó la mitad' },
   ] },
   { campo: 'entranNuevos', titulo: 'Los equipos nuevos entran', opciones: [
     { valor: 'cada_torneo', texto: 'Antes de cada torneo' },

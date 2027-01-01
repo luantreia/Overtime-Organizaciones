@@ -16,6 +16,8 @@ export type BackendParticipacionFase = {
   clasificado?: boolean;
   eliminado?: boolean;
   seed?: number;
+  /** Se bajó con el torneo empezado. */
+  baja?: { efecto: 'perdido' | 'anulado'; en?: string } | null;
 };
 
 export async function listParticipacionesByFase(faseId: string): Promise<BackendParticipacionFase[]> {

@@ -38,6 +38,7 @@ export interface ParticipacionFase {
    * neutra en vez de asumir un valor que nadie confirmó. */
   clasificado?: boolean;
   eliminado?: boolean;
+  seBajo?: boolean;
 }
 
 interface TablaPosicionesProps {
@@ -63,6 +64,7 @@ type Fila = {
   diferenciaPuntos: number;
   clasificado: boolean;
   eliminado: boolean;
+  seBajo: boolean;
 };
 
 const desdeEndpoint = (f: FilaTabla): Fila => ({
@@ -80,6 +82,7 @@ const desdeEndpoint = (f: FilaTabla): Fila => ({
   diferenciaPuntos: f.diferenciaPuntos,
   clasificado: f.clasificado,
   eliminado: f.eliminado,
+  seBajo: f.seBajo ?? false,
 });
 
 const desdeProps = (p: ParticipacionFase): Fila => ({
@@ -97,6 +100,7 @@ const desdeProps = (p: ParticipacionFase): Fila => ({
   diferenciaPuntos: p.diferenciaPuntos,
   clasificado: p.clasificado ?? false,
   eliminado: p.eliminado ?? false,
+  seBajo: p.seBajo ?? false,
 });
 
 /**
@@ -264,7 +268,7 @@ export const TablaPosiciones: React.FC<TablaPosicionesProps> = ({ faseId, partic
                                 es consistente entre zonas, así que trunca al espacio que le
                                 queda de verdad (flex-1 + min-w-0, no un límite arbitrario que
                                 podía sobrar o quedarse corto según la columna). */}
-                            <span className="min-w-0 flex-1 truncate">{p.nombre}</span>
+                            <span className="min-w-0 flex-1 truncate">{p.nombre}{p.seBajo ? <span className="font-normal text-slate-600"> · Se bajó</span> : null}</span>
                           </div>
                         </td>
                         <td className="py-1.5 px-2 text-center text-[12.5px] text-slate-600">{p.partidosJugados}</td>

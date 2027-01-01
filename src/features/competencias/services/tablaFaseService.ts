@@ -22,6 +22,8 @@ export type FilaTabla = {
   diferenciaPuntos: number;
   clasificado: boolean;
   eliminado: boolean;
+  /** Se bajó con el torneo empezado. */
+  seBajo?: boolean;
 };
 
 export type TablaFase = {

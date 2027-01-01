@@ -39,3 +39,11 @@ export const guardarReglas = (faseId: string, reglas: Reglas, confirmar = false)
 
 export const confirmarMovimientos = (faseId: string, body: { bajas: string[]; ubicaciones: { equipo: string; division: string }[] }) =>
   authFetch<{ proximo: { _id: string; nombre: string } | null }>(`/fases/${faseId}/movimientos/confirmar`, { method: 'POST', body });
+
+/** `faltan`: los que tendría que jugar todavía. */
+export type ResumenBaja = { regla: Reglas['bajaEnCurso']; jugados: number; faltan: number; jugoLaMitad: boolean };
+export const verBaja = (faseId: string, equipoId: string) => authFetch<ResumenBaja>(`/fases/${faseId}/bajas/${equipoId}`);
+export const bajarEquipo = (faseId: string, equipoId: string, regla: Reglas['bajaEnCurso']) =>
+  authFetch<{ efecto: 'perdido' | 'anulado'; partidos: number }>(`/fases/${faseId}/bajas/${equipoId}`, { method: 'POST', body: { regla } });
+export const deshacerBaja = (faseId: string, equipoId: string) =>
+  authFetch<{ partidos: number }>(`/fases/${faseId}/bajas/${equipoId}`, { method: 'DELETE' });
