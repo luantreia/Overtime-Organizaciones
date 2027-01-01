@@ -10,7 +10,7 @@ import { PasoComo, PasoCuando, PasoQue, PasoRevisar } from '../altaGuiada/Pasos'
 import PasoQuienes from '../altaGuiada/PasoQuienes';
 
 const TITULOS: Record<Paso, string> = {
-  que: '¿Qué querés armar?',
+  que: '¿Qué querés crear?',
   cuando: '¿Cuándo se juega?',
   como: '¿Cómo se juega?',
   quienes: '¿Qué equipos juegan?',

@@ -4,7 +4,7 @@ import SinOrganizacion from '../../../shared/components/SinOrganizacion/SinOrgan
 import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import { agrupar, esLod, type Grupo } from '../agrupar';
 import { TODAS, type Clave } from '../altaGuiada/edicion';
-import { Hecho, MarcoAsistente, campo, principal } from '../altaGuiada/piezas';
+import { Hecho, MarcoAsistente, campo, principal, secundario } from '../altaGuiada/piezas';
 import { altaLod, type ResultadoLod } from '../services/altaGuiadaService';
 import { listCompetenciasByOrganizacion } from '../services/competenciasService';
 
@@ -90,6 +90,7 @@ function Alta({ organizacion, lodId, esGrupo }: {
       error={error}
       pie={
         <div className="flex items-center gap-2">
+          {lodId ? null : <Link to="/competencias/nueva" className={secundario}>Atrás</Link>}
           <p id="lod-falta" aria-live="polite" className="min-w-0 flex-1 text-right text-xs text-slate-600">{cargando ? '' : falta ?? ''}</p>
           <button type="button" disabled={cargando || guardando || !!falta} aria-describedby="lod-falta" onClick={() => void guardar()} className={principal}>
             {guardando ? 'Guardando…' : lodId ? 'Sumar' : 'Crear'}
@@ -103,6 +104,11 @@ function Alta({ organizacion, lodId, esGrupo }: {
         </p>
       ) : cargando ? <p role="status" className="text-sm text-slate-600">Trayendo la LoD…</p> : (
         <div className="space-y-4">
+          {!lodId ? (
+            <p className="text-sm text-slate-700">
+              Cada jugador va por su cuenta, los equipos se arman en el día y cada partido suma al ranking. No hay que inscribir equipos ni armar fases, y cada tres meses arranca un ranking nuevo.
+            </p>
+          ) : null}
           {!lodId ? (
             <div>
               <label htmlFor="lod-nombre" className="text-sm font-semibold text-slate-900">Nombre</label>

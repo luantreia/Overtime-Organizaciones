@@ -1,11 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import AltaEdicionPage from '../pages/AltaEdicionPage';
 import AltaLigaPage from '../pages/AltaLigaPage';
 import SelectorCertamen from '../components/SelectorCertamen';
 import { authFetch } from '../../../shared/utils/authFetch';
-import { ofrecidas } from './edicion';
+import { alternarCategoria, cambiarCategoria, edicionVacia, elegidas, ofrecidas } from './edicion';
+import { conForma, formaDe, type Forma } from './reglas';
 import type { DatosEdicion } from '../services/altaGuiadaService';
 
 expect.extend(toHaveNoViolations);
@@ -92,6 +93,8 @@ it('una nueva: el formato elegido en una categoría sirve para las demás, y si 
   abrir('/competencias/edicion');
   expect(screen.getByText('Ponele un nombre.')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Copa Buenos Aires' } });
+  expect(screen.getByText('Elegí cuánto dura.')).toBeInTheDocument();
+  tocar('Unos meses');
   fireEvent.click(screen.getByRole('checkbox', { name: 'Foam Mixto' }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Cloth Mixto' }));
   tocar('Seguir');
@@ -99,16 +102,52 @@ it('una nueva: el formato elegido en una categoría sirve para las demás, y si 
   tocar('Seguir');
   expect(screen.getByRole('button', { name: 'Crear las 2' })).toBeDisabled();
   tocar('Elegir Foam Mixto');
-  tocar(/Liga y playoffs/);
+  tocar(/Todos contra todos Recomendado/);
+  expect(screen.getByRole('list', { name: 'Así queda' })).toHaveTextContent('Todos contra todos→Playoffs (pasan 4)→Campeón');
+  tocar('8');
   tocar('Atrás');
   expect(screen.queryByText('Falta elegir cómo se juega')).not.toBeInTheDocument();
   tocar('Crear las 2');
   expect(await screen.findByRole('alert')).toHaveTextContent('Foam Mixto: probá de nuevo.');
   expect(alCrear.mock.calls[0][0]).toMatchObject({
     certamen: { organizacion: 'o1', nombre: 'Copa Buenos Aires', tipo: 'liga' },
-    categorias: [{ modalidad: 'Foam', categoria: 'Mixto', formato: 'liga_playoff' }, { modalidad: 'Cloth', categoria: 'Mixto', formato: 'liga_playoff' }],
+    categorias: [{ modalidad: 'Foam', categoria: 'Mixto', formato: 'liga_playoff', clasifican: 8 }, { modalidad: 'Cloth', categoria: 'Mixto', formato: 'liga_playoff', clasifican: 8 }],
   });
   expect(sessionStorage).toHaveLength(1);
+});
+
+it('las que no eligieron formato siguen a la primera; la que elige el suyo queda con ése', () => {
+  let b = ['Foam Mixto', 'Cloth Mixto', 'Cloth Libre'].reduce((x, c) => alternarCategoria(x, null, c), edicionVacia());
+  const elegir = (c: string, forma: Forma) => { b = cambiarCategoria(b, c, conForma(b.categorias[c], null, forma)); };
+  const formas = () => elegidas(b).map((c) => formaDe(b.categorias[c]));
+  elegir('Foam Mixto', 'juntos');
+  elegir('Cloth Mixto', 'grupos');
+  expect(formas()).toEqual(['juntos', 'grupos', 'juntos']);
+  elegir('Foam Mixto', 'divisiones');
+  expect(formas()).toEqual(['divisiones', 'grupos', 'divisiones']);
+});
+
+it('un fin de semana se guarda como torneo y recomienda grupos', () => {
+  abrir('/competencias/edicion');
+  fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Copa' } });
+  tocar('Un fin de semana');
+  expect(JSON.parse(sessionStorage.getItem('overtime_alta_edicion:o1')!)).toMatchObject({ duracion: 'dias', tipo: 'torneo' });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Foam Mixto' }));
+  tocar('Seguir');
+  fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2027-03-07' } });
+  tocar('Seguir');
+  tocar('Elegir Foam Mixto');
+  tocar(/En grupos Recomendado/);
+  expect(screen.getByRole('list', { name: 'Así queda' })).toHaveTextContent('2 grupos→Playoffs (pasan 2 de cada uno)→Campeón');
+  tocar(/^En divisiones/);
+  fireEvent.click(within(screen.getByRole('group', { name: '¿Cuántas divisiones?' })).getByRole('button', { name: '3' }));
+  expect(screen.getByRole('list', { name: 'Así queda' })).toHaveTextContent('3 divisiones→Un campeón en cada una');
+  tocar(/^Todos contra todos/);
+  tocar('No, gana el primero');
+  tocar('Seguir');
+  expect(screen.queryByText(/divisiones/i)).toBeNull();
+  tocar('Atrás');
+  expect(screen.queryByText('¿Cuántos pasan a los playoffs?')).toBeNull();
 });
 
 it('una categoría suelta se suma a una competencia que ya existe o a una nueva', async () => {

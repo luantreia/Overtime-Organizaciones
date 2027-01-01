@@ -5,6 +5,8 @@
 import type { DatosAlta, EquipoOpcion, TipoFase } from '../services/altaGuiadaService';
 
 export type FormatoLiga = 'liga' | 'liga_playoff' | 'grupos_playoff' | 'eliminacion';
+/** Cómo se reparten los equipos: la primera pregunta del formato. Sale de `formato` y `zonas`, no se guarda. */
+export type Forma = 'juntos' | 'grupos' | 'divisiones' | 'cruces';
 export type Paso = 'que' | 'cuando' | 'como' | 'quienes' | 'revisar';
 
 export type EquipoElegido = { id: string; nombre: string; escudo?: string; zona: string | null; directo: boolean };
@@ -15,6 +17,8 @@ export type Borrador = {
   nueva: { modalidad: 'Foam' | 'Cloth' | null; categoria: 'Masculino' | 'Femenino' | 'Mixto' | 'Libre' | null; tipo: 'liga' | 'torneo'; nombre: string | null };
   temporada: { nombre: string; fechaInicio: string; fechaFin: string };
   formato: FormatoLiga | 'repetir' | null;
+  /** De qué categoría tomó el formato, mientras no elija el suyo (ver edicion.ts). */
+  sigueA?: string;
   clasifican: number | 'todos';
   zonas: string[];
   equipos: EquipoElegido[];
@@ -65,8 +69,9 @@ export const opcionesZonas = (b: Borrador, datos: DatosAlta | null): number[] =>
   const tope = Math.max(MAX_ZONAS, b.zonas.length);
   const desde = (n: number) => Array.from({ length: tope - n + 1 }, (_, i) => i + n);
   if (tipo === 'grupo') return desde(b.formato === 'repetir' ? 1 : 2);
-  // Con playoffs, la tabla es una sola: si no, no se sabe cuántos pasan de cada división.
-  if (tipo === 'liga' && b.formato !== 'liga_playoff') return desde(1);
+  if (tipo === 'liga' && b.formato === 'repetir') return desde(1);
+  // En una nueva, jugar en divisiones se elige en «cómo se juega»: acá sólo se cambia cuántas.
+  if (formaDe(b) === 'divisiones') return desde(2);
   return [];
 };
 
@@ -110,6 +115,32 @@ export const conFormato = (b: Borrador, datos: DatosAlta | null, formato: Borrad
   const equipos = b.equipos.map((e) => ({ ...e, zona: null }));
   const base: Borrador = { ...b, formato, clasifican: formato === 'grupos_playoff' ? 2 : 4, zonas: [], equipos };
   return conCantidadDeZonas(base, datos, formato === 'grupos_playoff' ? 2 : 1);
+};
+
+export const formaDe = (b: Borrador): Forma | null => {
+  if (b.formato === 'grupos_playoff') return 'grupos';
+  if (b.formato === 'eliminacion') return 'cruces';
+  if (b.formato === 'liga') return b.zonas.length > 1 ? 'divisiones' : 'juntos';
+  return b.formato === 'liga_playoff' ? 'juntos' : null;
+};
+
+export const conForma = (b: Borrador, datos: DatosAlta | null, forma: Forma): Borrador => {
+  const formato = { juntos: 'liga_playoff', grupos: 'grupos_playoff', divisiones: 'liga', cruces: 'eliminacion' } as const;
+  const nuevo = conFormato(b, datos, formato[forma]);
+  return forma === 'divisiones' ? conCantidadDeZonas(nuevo, datos, 2) : nuevo;
+};
+
+/** Lo que se va a jugar, en orden, para mostrarlo antes de crear. */
+export const recorrido = (b: Borrador, datos: DatosAlta | null): string[] => {
+  if (b.formato === 'repetir') return datos?.anterior?.fases.map((f) => f.nombre) ?? [];
+  const pasan = b.clasifican === 'todos' ? 'pasan todos' : `${b.clasifican === 1 ? 'pasa' : 'pasan'} ${b.clasifican}${b.formato === 'grupos_playoff' ? ' de cada uno' : ''}`;
+  switch (formaDe(b)) {
+    case 'juntos': return ['Todos contra todos', ...(b.formato === 'liga_playoff' ? [`Playoffs (${pasan})`] : []), 'Campeón'];
+    case 'grupos': return [`${b.zonas.length} grupos`, `Playoffs (${pasan})`, 'Campeón'];
+    case 'divisiones': return [`${b.zonas.length} divisiones`, 'Un campeón en cada una'];
+    case 'cruces': return ['Playoffs', 'Campeón'];
+    default: return [];
+  }
 };
 
 /** Al elegir una liga que ya existe, todo arranca como la última temporada. */

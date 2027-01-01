@@ -3,7 +3,7 @@
  * `Borrador` como el de una liga suelta: acá sólo se decide cuáles hay y qué comparten.
  */
 import type { DatosAlta, DatosEdicion } from '../services/altaGuiadaService';
-import { armarPedido, borradorVacio, conFormato, conLiga, queFalta, type Borrador, type PedidoAlta } from './reglas';
+import { armarPedido, borradorVacio, conCantidadDeZonas, conFormato, conLiga, queFalta, type Borrador, type Forma, type PedidoAlta } from './reglas';
 
 export type PasoEdicion = 'cuales' | 'cuando' | 'categorias';
 export const PASOS_EDICION: PasoEdicion[] = ['cuales', 'cuando', 'categorias'];
@@ -14,11 +14,20 @@ export const TODAS: { clave: Clave; modalidad: 'Foam' | 'Cloth'; categoria: 'Mas
   (['Foam', 'Cloth'] as const).flatMap((modalidad) =>
     (['Masculino', 'Femenino', 'Mixto', 'Libre'] as const).map((categoria) => ({ clave: `${modalidad} ${categoria}`, modalidad, categoria })));
 
+export type Duracion = 'dias' | 'meses' | 'anio';
+export const DURACIONES: { valor: Duracion; texto: string; tipo: 'liga' | 'torneo'; recomendada: Forma }[] = [
+  { valor: 'dias', texto: 'Un fin de semana', tipo: 'torneo', recomendada: 'grupos' },
+  { valor: 'meses', texto: 'Unos meses', tipo: 'liga', recomendada: 'juntos' },
+  { valor: 'anio', texto: 'Todo el año', tipo: 'liga', recomendada: 'juntos' },
+];
+
 export type BorradorEdicion = {
   /** null: una competencia nueva. */
   certamenId: string | null;
   nombre: string;
   tipo: 'liga' | 'torneo';
+  /** Sólo se pregunta en una nueva: de acá salen el tipo y el formato que se recomienda. */
+  duracion?: Duracion;
   temporada: Borrador['temporada'];
   /** Sólo las elegidas. */
   categorias: Record<Clave, Borrador>;
@@ -73,12 +82,17 @@ export const categoriaCompleta = (b: BorradorEdicion, clave: Clave): Borrador =>
   return { ...c, temporada: b.temporada, nueva: { ...c.nueva, tipo: b.tipo, nombre: `${b.nombre.trim()} ${clave}` } };
 };
 
-/** Al elegir cómo se juega una, las que todavía no tienen formato toman el mismo: casi siempre es igual. */
+const mismoFormato = (x: Borrador, y: Borrador) => x.formato === y.formato && x.clasifican === y.clasifican && x.zonas.length === y.zonas.length;
+
+/** Al elegir cómo se juega una, las que todavía no tienen formato la siguen hasta que elijan el suyo: casi siempre es igual. */
 export const cambiarCategoria = (b: BorradorEdicion, clave: Clave, nueva: Borrador): BorradorEdicion => {
-  const categorias = { ...b.categorias, [clave]: nueva };
+  if (mismoFormato(b.categorias[clave], nueva)) return { ...b, categorias: { ...b.categorias, [clave]: nueva } };
+  const categorias = { ...b.categorias, [clave]: { ...nueva, sigueA: undefined } };
   if (nueva.formato && nueva.formato !== 'repetir') {
     for (const c of Object.keys(categorias)) {
-      if (!categorias[c].formato) categorias[c] = { ...conFormato(categorias[c], null, nueva.formato), clasifican: nueva.clasifican };
+      if (c === clave || (categorias[c].formato && categorias[c].sigueA !== clave)) continue;
+      const igual = conCantidadDeZonas(conFormato(categorias[c], null, nueva.formato), null, nueva.zonas.length);
+      categorias[c] = { ...igual, clasifican: nueva.clasifican, sigueA: clave };
     }
   }
   return { ...b, categorias };
@@ -91,6 +105,7 @@ export const queFaltaEdicion = (paso: PasoEdicion, b: BorradorEdicion, e: DatosE
   const claves = elegidas(b);
   if (paso === 'cuales') {
     if (!b.nombre.trim()) return 'Ponele un nombre.';
+    if (!b.certamenId && !b.duracion) return 'Elegí cuánto dura.';
     return claves.length ? null : 'Elegí al menos una categoría.';
   }
   if (paso === 'cuando') {

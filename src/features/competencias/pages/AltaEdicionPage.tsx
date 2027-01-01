@@ -5,7 +5,7 @@ import { useOrganizacion } from '../../../app/providers/OrganizacionContext';
 import { crearEdicion, getDatosEdicion, listEquiposParaAlta, type DatosEdicion, type EquipoOpcion, type ResultadoEdicion } from '../services/altaGuiadaService';
 import { armaFixture, fixturePosible, type Borrador } from '../altaGuiada/reglas';
 import {
-  PASOS_EDICION, alternarCategoria, armarPedidoEdicion, cambiarCategoria, categoriaCompleta, datosDe, edicionDesde, edicionVacia, elegidas,
+  DURACIONES, PASOS_EDICION, alternarCategoria, armarPedidoEdicion, cambiarCategoria, categoriaCompleta, datosDe, edicionDesde, edicionVacia, elegidas,
   faltaEnCategoria, ofrecidas, pasoPermitidoEdicion, queFaltaEdicion, type BorradorEdicion, type Clave, type PasoEdicion,
 } from '../altaGuiada/edicion';
 import { Fichas, Hecho, MarcoAsistente, campo, principal, secundario } from '../altaGuiada/piezas';
@@ -159,7 +159,7 @@ function Asistente({ organizacion, certamenId }: {
           </div>
         }
       >
-        {detalle === 'como' ? <PasoComo b={c} datos={d} organizacion={organizacion.nombre} onChange={cambiar} /> : null}
+        {detalle === 'como' ? <PasoComo b={c} datos={d} organizacion={organizacion.nombre} onChange={cambiar} recomendada={DURACIONES.find((x) => x.valor === b.duracion)?.recomendada} /> : null}
         {detalle === 'quienes' ? <PasoQuienes key={abierta} b={c} datos={d} todos={equipos} errorEquipos={errorEquipos} onReintentar={cargarEquipos} onChange={cambiar} /> : null}
         {detalle === 'revisar' ? <PasoRevisar b={c} datos={d} organizacion={organizacion.nombre} onChange={cambiar} /> : null}
       </MarcoAsistente>
@@ -199,7 +199,8 @@ function Asistente({ organizacion, certamenId }: {
                 <p className="text-xs text-slate-600">Sin el año ni la categoría. Por ejemplo: Torneo Nacional.</p>
                 <input id="edicion-nombre" className={`${campo} mt-1.5`} maxLength={80} value={b.nombre} onChange={(e) => setB({ ...b, nombre: e.target.value })} />
               </div>
-              <Fichas titulo="¿Qué es?" valor={b.tipo} onChange={(tipo) => setB({ ...b, tipo })} opciones={[{ valor: 'liga', texto: 'Liga' }, { valor: 'torneo', texto: 'Torneo' }]} />
+              <Fichas titulo="¿Cuánto dura?" valor={b.duracion ?? null} opciones={DURACIONES}
+                onChange={(duracion) => setB({ ...b, duracion, tipo: DURACIONES.find((d) => d.valor === duracion)!.tipo })} />
             </>
           ) : null}
           <div className="grid gap-3 sm:grid-cols-2">

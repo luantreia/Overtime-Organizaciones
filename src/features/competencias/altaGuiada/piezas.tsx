@@ -26,6 +26,32 @@ export const Opcion = ({ elegida, onClick, titulo, children, disabled }: {
   </button>
 );
 
+/** Por dónde se entra a crear algo: qué es y para quién, antes de tocar. */
+export const Puerta = ({ titulo, onClick, children }: { titulo: string; onClick: () => void; children: ReactNode }) => (
+  <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-2xl border-2 border-slate-200 bg-white px-4 py-4 text-left transition-colors hover:border-brand-600 hover:bg-brand-50">
+    <span className="min-w-0 flex-1">
+      <span className="block text-base font-semibold text-slate-900">{titulo}</span>
+      <span className="mt-1 block text-sm text-slate-600">{children}</span>
+    </span>
+    <span aria-hidden="true" className="shrink-0 text-xl font-semibold text-brand-700">→</span>
+  </button>
+);
+
+/** Las etapas de la competencia, en orden. */
+export const Recorrido = ({ etapas }: { etapas: string[] }) => (
+  <div>
+    <p id="alta-recorrido" className="text-sm font-semibold text-slate-900">Así queda</p>
+    <ol aria-labelledby="alta-recorrido" className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+      {etapas.map((e, i) => (
+        <li key={i} className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+          {i ? <span aria-hidden="true" className="text-slate-500">→</span> : null}
+          <span className="rounded-lg bg-slate-100 px-3 py-1.5">{e}</span>
+        </li>
+      ))}
+    </ol>
+  </div>
+);
+
 /** Pocas opciones cortas, una al lado de la otra. */
 export function Fichas<T extends string | number>({ titulo, ayuda, opciones, valor, onChange }: {
   titulo: string; ayuda?: string; opciones: { valor: T; texto: string }[]; valor: T | null; onChange: (v: T) => void;

@@ -74,7 +74,7 @@ it('sin permiso para crear no se ofrece', async () => {
 
 it('una LoD nueva se arma sin formato ni equipos; si falla, no se pierde lo elegido', async () => {
   abrir('/competencias/nueva');
-  fireEvent.click(await screen.findByRole('button', { name: /^Una LoD/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^LoD/ }));
   fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: ' LoD Lanús ' } });
   fireEvent.click(screen.getByRole('checkbox', { name: 'Cloth Mixto' }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Foam Libre' }));
@@ -89,7 +89,17 @@ it('una LoD nueva se arma sin formato ni equipos; si falla, no se pierde lo eleg
   });
 });
 
-it('"otra vez una que ya tenés" no ofrece las LoD', async () => {
+it('sin LoD, la lista invita a crear una; si ya hay, no', async () => {
+  const { unmount } = abrir('/competencias');
+  await screen.findByText('LoD Moran');
+  expect(screen.queryByText('También podés tener tu LoD')).toBeNull();
+  unmount();
+  mock.mockResolvedValue([comp('l1', 'Foam', 'Mixto', liga)]);
+  abrir('/competencias');
+  expect(await screen.findByRole('link', { name: 'Crear una LoD' })).toHaveAttribute('href', '/competencias/lod');
+});
+
+it('"repetir una que ya tenés" no ofrece las LoD', async () => {
   abrir('/competencias/nueva');
   expect(await screen.findByRole('button', { name: /^Liga/ })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /LoD Moran|LoD sola/ })).toBeNull();

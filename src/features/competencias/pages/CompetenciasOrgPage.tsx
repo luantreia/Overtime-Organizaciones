@@ -52,7 +52,7 @@ const CompetenciasOrgPage = () => {
     <div className="-my-3 space-y-3 sm:-my-4">
       <header className="flex items-center justify-between gap-3">
         <h1 className="min-w-0 text-xl font-semibold text-slate-900 sm:text-2xl">Competencias</h1>
-        {puedeArmar ? <Link to="/competencias/nueva" className={`${BTN_PRI} shrink-0`}>Armar liga</Link> : null}
+        {puedeArmar ? <Link to="/competencias/nueva" className={`${BTN_PRI} shrink-0`}>Crear competencia</Link> : null}
       </header>
 
       {competencias.length > 4 || busqueda || estado ? (
@@ -94,7 +94,7 @@ const CompetenciasOrgPage = () => {
                 {total === 0 ? (
                   <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-600">
                     {busqueda || estado ? 'Ninguna coincide con la búsqueda.' : permisos.creaCompetencias
-                      ? 'Todavía no hay competencias. Tocá «Armar liga» y te guiamos paso a paso.'
+                      ? 'Todavía no hay competencias. Tocá «Crear competencia» y te guiamos paso a paso: puede ser una liga, un torneo o una LoD.'
                       : 'No hay competencias para mostrar.'}
                   </p>
                 ) : (
@@ -132,6 +132,13 @@ const CompetenciasOrgPage = () => {
                     )))}
                   </div>
                 )}
+                {total > 0 && !lods.size && !busqueda && !estado && permisos.creaCompetencias ? (
+                  <section className="rounded-2xl border border-dashed border-slate-300 px-4 py-3">
+                    <h2 className="text-sm font-semibold text-slate-900">También podés tener tu LoD</h2>
+                    <p className="mt-0.5 text-sm text-slate-600">Partidos abiertos: va cada jugador por su cuenta, los equipos se arman en el día y hay ranking de jugadores.</p>
+                    <Link to="/competencias/lod" className="inline-flex min-h-[2.75rem] items-center text-sm font-semibold text-brand-700 hover:underline">Crear una LoD</Link>
+                  </section>
+                ) : null}
                 {total > pageSize ? (
                   <div className="flex items-center justify-end gap-2 text-sm">
                     <button

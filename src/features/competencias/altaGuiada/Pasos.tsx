@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react';
 import type { BackendCompetencia } from '../services/competenciasService';
 import { agrupar, esLod } from '../agrupar';
 import type { DatosAlta } from '../services/altaGuiadaService';
-import { Fichas, Opcion, campo } from './piezas';
+import { Fichas, Opcion, Puerta, Recorrido, campo } from './piezas';
 import {
-  armaFixture, conFormato, etiquetaZona, fixturePosible, preguntaClasificados, tipoInicial,
-  type Borrador, type FormatoLiga,
+  armaFixture, conCantidadDeZonas, conForma, conFormato, etiquetaZona, fixturePosible, formaDe, preguntaClasificados, recorrido, tipoInicial,
+  type Borrador, type Forma, type FormatoLiga,
 } from './reglas';
 
 type Props = { b: Borrador; datos: DatosAlta | null; organizacion: string; onChange: (b: Borrador) => void };
@@ -31,26 +31,26 @@ export function PasoQue({ b, ligas, puedeCrear, cargando, error, onElegir, onEdi
           <button type="button" onClick={onReintentar} className="min-h-[2.75rem] font-semibold text-brand-700 underline">Reintentar</button>
         </p>
       ) : null}
+      {puedeCrear ? (
+        <section aria-labelledby="alta-nueva">
+          <h2 id="alta-nueva" className="mb-2 text-sm font-semibold text-slate-900">Crear una nueva</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            <Puerta titulo="Competencia con equipos" onClick={() => onEdicion(null)}>
+              Una liga o un torneo. Se anotan equipos, hay tabla o playoffs y sale un campeón.
+            </Puerta>
+            <Puerta titulo="LoD" onClick={onLod}>
+              Partidos abiertos. Va cada jugador por su cuenta, los equipos se arman en el día y hay ranking de jugadores.
+            </Puerta>
+          </div>
+        </section>
+      ) : null}
       {opciones.length ? (
         <section aria-labelledby="alta-otra">
-          <h2 id="alta-otra" className="mb-2 text-sm font-semibold text-slate-900">Otra vez una que ya tenés</h2>
+          <h2 id="alta-otra" className="mb-2 text-sm font-semibold text-slate-900">Repetir una que ya tenés</h2>
           <div className="grid gap-2 md:grid-cols-2">
             {opciones.map((o) => (o.esGrupo
               ? <Opcion key={o.id} titulo={o.nombre} elegida={false} onClick={() => onEdicion(o.id)}>{o.categorias.length} categorías, todas juntas</Opcion>
               : <Opcion key={o.id} titulo={tituloLiga(o.categorias[0])} elegida={b.ligaId === o.id} onClick={() => onElegir(o.id)} />))}
-          </div>
-        </section>
-      ) : null}
-      {puedeCrear ? (
-        <section aria-labelledby="alta-nueva">
-          <h2 id="alta-nueva" className="mb-2 text-sm font-semibold text-slate-900">Algo que nunca se jugó</h2>
-          <div className="grid gap-2 md:grid-cols-2">
-            <Opcion titulo="Una liga o torneo nuevo" elegida={false} onClick={() => onEdicion(null)}>
-              Con equipos. Arranca de cero, con una o varias categorías.
-            </Opcion>
-            <Opcion titulo="Una LoD" elegida={false} onClick={onLod}>
-              Con ranking de jugadores: los equipos se arman en cada fecha.
-            </Opcion>
           </div>
         </section>
       ) : null}
@@ -86,30 +86,36 @@ export function PasoCuando({ valor, onChange }: { valor: Borrador['temporada']; 
   );
 }
 
-const FORMATOS: { valor: FormatoLiga; titulo: string; detalle: string }[] = [
-  { valor: 'liga_playoff', titulo: 'Liga y playoffs', detalle: 'Todos contra todos, y los mejores van a los cruces.' },
-  { valor: 'liga', titulo: 'Sólo liga', detalle: 'Todos contra todos. Gana el primero de la tabla.' },
-  { valor: 'grupos_playoff', titulo: 'Grupos y playoffs', detalle: 'Se juega por grupos, y los mejores de cada uno van a los cruces.' },
-  { valor: 'eliminacion', titulo: 'Eliminación directa', detalle: 'El que pierde queda afuera. Los cruces se sortean.' },
+const FORMAS: { valor: Forma; titulo: string; detalle: string }[] = [
+  { valor: 'juntos', titulo: 'Todos contra todos', detalle: 'Una sola tabla: cada equipo juega con todos los demás.' },
+  { valor: 'grupos', titulo: 'En grupos', detalle: 'Cada uno juega con los de su grupo, y los mejores pasan a playoffs.' },
+  { valor: 'divisiones', titulo: 'En divisiones', detalle: 'A, B, C… según el nivel. Cada división tiene su tabla y su campeón.' },
+  { valor: 'cruces', titulo: 'Directo a playoffs', detalle: 'El que pierde queda afuera. Los cruces se sortean.' },
 ];
-export const nombreFormato = (b: Borrador, datos: DatosAlta | null) =>
-  b.formato === 'repetir' ? `Igual que en ${datos?.anterior?.nombre}` : FORMATOS.find((f) => f.valor === b.formato)?.titulo ?? '';
+export const nombreFormato = (b: Borrador, datos: DatosAlta | null) => {
+  if (b.formato === 'repetir') return `Igual que en ${datos?.anterior?.nombre}`;
+  const titulo = { juntos: 'Todos contra todos', grupos: 'Grupos', divisiones: 'Divisiones', cruces: 'Directo a playoffs' };
+  const forma = formaDe(b);
+  return forma ? titulo[forma] + (preguntaClasificados(b, datos) ? ' y playoffs' : '') : '';
+};
 
-export function PasoComo({ b, datos, onChange }: Props) {
+export function PasoComo({ b, datos, onChange, recomendada }: Props & { recomendada?: Forma }) {
   const anterior = datos?.anterior;
+  const forma = formaDe(b);
   const porGrupo = tipoInicial(b, datos) === 'grupo';
   const base = porGrupo ? [1, 2, 4] : [2, 4, 8];
   const numeros = typeof b.clasifican === 'number' && b.clasifican > 0 && !base.includes(b.clasifican) ? [...base, b.clasifican].sort((x, y) => x - y) : base;
-  // Al tocar un formato aparece abajo otra pregunta: en el celular quedaría fuera de la vista.
-  const pregunta = useRef<HTMLDivElement>(null);
+  // Al tocar una opción aparecen abajo otras preguntas: en el celular quedarían fuera de la vista.
+  const preguntas = useRef<HTMLDivElement>(null);
   const tocado = useRef(false);
+  const eleccion = b.formato === 'repetir' ? 'repetir' : forma;
   useEffect(() => {
-    if (tocado.current) pregunta.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [b.formato]);
-  const elegir = (f: NonNullable<Borrador['formato']>) => {
-    if (f === b.formato) return;
+    if (tocado.current) preguntas.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [eleccion]);
+  const elegir = (nuevo: Forma | 'repetir') => {
+    if (nuevo === eleccion) return;
     tocado.current = true;
-    onChange(conFormato(b, datos, f));
+    onChange(nuevo === 'repetir' ? conFormato(b, datos, 'repetir') : conForma(b, datos, nuevo));
   };
   return (
     <div className="space-y-4">
@@ -121,21 +127,41 @@ export function PasoComo({ b, datos, onChange }: Props) {
             </Opcion>
           </div>
         ) : null}
-        {FORMATOS.map((f) => (
-          <Opcion key={f.valor} titulo={f.titulo} elegida={b.formato === f.valor} onClick={() => elegir(f.valor)}>{f.detalle}</Opcion>
+        {FORMAS.map((f) => (
+          <Opcion key={f.valor} elegida={forma === f.valor} onClick={() => elegir(f.valor)}
+            titulo={<>{f.titulo}{f.valor === recomendada ? <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">Recomendado</span> : null}</>}>
+            {f.detalle}
+          </Opcion>
         ))}
       </div>
-      {preguntaClasificados(b, datos) ? (
-        <div ref={pregunta}><Fichas<number | 'todos'>
-          titulo={porGrupo ? '¿Cuántos pasan de cada grupo?' : '¿Cuántos pasan a los playoffs?'}
-          valor={b.clasifican}
-          onChange={(clasifican) => onChange({ ...b, clasifican })}
-          opciones={[
-            ...numeros.map((n) => ({ valor: n, texto: String(n) })),
-            { valor: 'todos' as const, texto: 'Todos' },
-            ...(b.formato === 'repetir' ? [{ valor: 0, texto: 'Lo decido después' }] : []),
-          ]}
-        /></div>
+      {b.formato ? (
+        <div ref={preguntas} className="space-y-4">
+          {forma === 'juntos' ? (
+            <Fichas<FormatoLiga>
+              titulo="¿Hay playoffs al final?"
+              valor={b.formato as FormatoLiga}
+              onChange={(f) => onChange(conFormato(b, datos, f))}
+              opciones={[{ valor: 'liga_playoff', texto: 'Sí' }, { valor: 'liga', texto: 'No, gana el primero' }]}
+            />
+          ) : null}
+          {forma === 'divisiones' || forma === 'grupos' ? (
+            <Fichas titulo={porGrupo ? '¿Cuántos grupos?' : '¿Cuántas divisiones?'} valor={b.zonas.length} onChange={(n) => onChange(conCantidadDeZonas(b, datos, n))}
+              opciones={[2, 3, 4].map((n) => ({ valor: n, texto: String(n) }))} />
+          ) : null}
+          {preguntaClasificados(b, datos) ? (
+            <Fichas<number | 'todos'>
+              titulo={porGrupo ? '¿Cuántos pasan de cada grupo?' : '¿Cuántos pasan a los playoffs?'}
+              valor={b.clasifican}
+              onChange={(clasifican) => onChange({ ...b, clasifican })}
+              opciones={[
+                ...numeros.map((n) => ({ valor: n, texto: String(n) })),
+                { valor: 'todos' as const, texto: 'Todos' },
+                ...(b.formato === 'repetir' ? [{ valor: 0, texto: 'Lo decido después' }] : []),
+              ]}
+            />
+          ) : null}
+          {forma ? <Recorrido etapas={recorrido(b, datos)} /> : null}
+        </div>
       ) : null}
     </div>
   );

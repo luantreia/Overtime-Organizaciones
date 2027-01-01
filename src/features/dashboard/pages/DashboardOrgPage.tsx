@@ -149,7 +149,7 @@ export default function DashboardOrgPage() {
       {sigue && todo && (todo.datos.length === 0 && permisos.creaCompetencias ? (
         <section className="rounded-xl border border-slate-200 bg-white px-4 py-6 text-sm text-slate-600">
           <h2 className="text-base font-semibold text-slate-900">Todavía no creaste ninguna competencia</h2>
-          <p className="mt-1">Es tu liga o torneo. Te guiamos paso a paso: cuándo, cómo se juega y qué equipos.</p>
+          <p className="mt-1">Puede ser una liga, un torneo o una LoD. Te guiamos paso a paso.</p>
           <Link to="/competencias/nueva" className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Crear mi primera competencia</Link>
         </section>
       ) : (
