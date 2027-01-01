@@ -179,7 +179,7 @@ export default function MovimientosModal({ fase, divisiones, hayPromocion, onClo
               <ul className="mt-2 space-y-1">
                 {afectados.map((a) => <li key={a.equipo}><strong>{a.nombre ?? 'Equipo'}</strong>: antes {a.antes ?? 'sin definir'}, ahora {a.despues ?? 'sin definir'}</li>)}
               </ul>
-              <p className="mt-2">Queda registrado quién lo cambió.</p>
+              <p className="mt-2">Queda registrado quién lo cambió. Les avisamos a los equipos y la tabla pública dice qué cambió.</p>
             </div>
           ) : null}
         </div>
