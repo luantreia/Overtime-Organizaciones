@@ -119,9 +119,9 @@ export default function EstructuraTab({ competenciaId, detalle }: Props) {
     addToast({ type: 'success', title: 'Solicitud enviada a administradores' });
   };
 
-  const crearParticipacionFaseHandler = async (faseId: string, participacionTemporadaId: string, opts?: { grupo?: string; division?: string }) => {
+  const crearParticipacionFaseHandler = async (faseId: string, participacionTemporadaId: string, opts?: { grupo?: string; division?: string; confirmar?: boolean }) => {
     if (!faseId || !participacionTemporadaId) return;
-    await crearParticipacionFase({ fase: faseId, participacionTemporada: participacionTemporadaId, grupo: opts?.grupo, division: opts?.division });
+    await crearParticipacionFase({ fase: faseId, participacionTemporada: participacionTemporadaId, grupo: opts?.grupo, division: opts?.division, confirmar: opts?.confirmar });
     const lista = await listParticipacionesByFase(faseId);
     setParticipacionesFase((prev) => ({ ...prev, [faseId]: lista }));
     addToast({ type: 'success', title: 'Participación agregada a la fase' });

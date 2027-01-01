@@ -26,7 +26,8 @@ export async function listParticipacionesByFase(faseId: string): Promise<Backend
   return authFetch<BackendParticipacionFase[]>(`/participacion-fase?${params.toString()}`);
 }
 
-export async function crearParticipacionFase(payload: { participacionTemporada: string; fase: string; grupo?: string; division?: string }) {
+/** Con el torneo empezado contesta 409 CONFIRMAR: `confirmar` lo suma igual. */
+export async function crearParticipacionFase(payload: { participacionTemporada: string; fase: string; grupo?: string; division?: string; confirmar?: boolean }) {
   return authFetch<BackendParticipacionFase>('/participacion-fase', { method: 'POST', body: payload });
 }
 

@@ -176,7 +176,7 @@ type Props = {
   participacionesTemporadaPorId: Record<string, BackendParticipacionTemporada[]>;
   participacionesFasePorId: Record<string, BackendParticipacionFase[]>;
   onCrearSolicitudParticipacionTemporada: (temporadaId: string, equipoId: string) => void | Promise<void>;
-  onCrearParticipacionFase: (faseId: string, participacionTemporadaId: string, opts?: { grupo?: string; division?: string }) => void | Promise<void>;
+  onCrearParticipacionFase: (faseId: string, participacionTemporadaId: string, opts?: { grupo?: string; division?: string; confirmar?: boolean }) => void | Promise<void>;
   onUpdateParticipacionTemporada: (id: string, body: Partial<{ estado: string }>) => void | Promise<void>;
 };
 

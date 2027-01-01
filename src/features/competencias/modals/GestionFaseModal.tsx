@@ -27,6 +27,8 @@ import {
   ClipboardDocumentListIcon,
   VideoCameraIcon,
 } from '@heroicons/react/20/solid';
+import AlertaEquiposNuevos from '../movimientos/AlertaEquiposNuevos';
+import { inscribirVarios } from '../movimientos/inscribir';
 import ConfigurarReglamentoModal from './ConfigurarReglamentoModal';
 import GestionJugadoresFaseModal from './GestionJugadoresFaseModal';
 import GestionPlanillerosModal from './GestionPlanillerosModal';
@@ -46,7 +48,7 @@ type Props = {
   participantesFase: BackendParticipacionFase[];
   participantesTemporada: BackendParticipacionTemporada[];
   todasLasFases: BackendFase[];
-  onAgregar: (faseId: string, ptId: string, opts?: { grupo?: string; division?: string }) => void | Promise<void>;
+  onAgregar: (faseId: string, ptId: string, opts?: { grupo?: string; division?: string; confirmar?: boolean }) => void | Promise<void>;
   onGenerarLlave?: (faseId: string) => void | Promise<void>;
   onEditarFase: (fase: BackendFase, temporadaId: string, payload?: Partial<BackendFase>) => void | Promise<void>;
   onRefresh?: () => void | Promise<void>;
@@ -85,6 +87,27 @@ export default function GestionParticipantesFaseModal({
   const [confirmDeleteParticipanteId, setConfirmDeleteParticipanteId] = useState<string | null>(null);
   const [participacionFaseJugadores, setParticipacionFaseJugadores] = useState<BackendParticipacionFase | null>(null);
   const [confirmDeleteAllPartidos, setConfirmDeleteAllPartidos] = useState(false);
+
+  /** Con el torneo empezado, los equipos nuevos que tendrían que esperar al siguiente. */
+  const [esperan, setEsperan] = useState<{ ids: string[]; mensaje: string } | null>(null);
+  const [inscribiendo, setInscribiendo] = useState(false);
+  useEffect(() => { setEsperan(null); }, [isOpen, fase?._id]);
+
+  const inscribir = async (ids: string[], confirmar = false) => {
+    if (!fase?._id) return;
+    setInscribiendo(true);
+    setNotice(`Inscribiendo ${ids.length} equipos...`);
+    const r = await inscribirVarios(ids, (id) => onAgregar(fase._id, id, { grupo: grupo || undefined, division: division || undefined, confirmar }));
+    setInscribiendo(false);
+    const quedan = [...r.esperan, ...r.fallaron];
+    setEsperan(r.esperan.length ? { ids: r.esperan, mensaje: r.mensaje } : null);
+    setSelectedPTs(quedan);
+    if (!quedan.length) { setGrupo(''); setDivision(''); }
+    if (r.fallaron.length) setNotice(`No se agregaron ${r.fallaron.length} equipos. ${r.error}`);
+    else if (r.esperan.length) setNotice('');
+    else { setNotice('Equipos agregados exitosamente'); setTimeout(() => setNotice(''), 1500); }
+    if (quedan.length < ids.length) onRefresh?.();
+  };
 
   const handleDeleteParticipante = (id: string) => {
     setConfirmDeleteParticipanteId(id);
@@ -1989,29 +2012,27 @@ export default function GestionParticipantesFaseModal({
                       <button
                         type="button"
                         className="w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-100 hover:bg-brand-700 disabled:opacity-50 transition"
-                        disabled={selectedPTs.length === 0}
-                        onClick={async () => {
+                        disabled={selectedPTs.length === 0 || inscribiendo || !!esperan}
+                        onClick={() => {
                           if (!fase?._id || selectedPTs.length === 0) return;
                           if (tipo === 'liga' && !division.trim()) { setNotice('Debe especificar una división'); setTimeout(() => setNotice(''), 3000); return; }
                           if (tipo === 'grupo' && !grupo.trim()) { setNotice('Debe especificar un grupo'); setTimeout(() => setNotice(''), 3000); return; }
-
-                          try {
-                            setNotice(`Inscribiendo ${selectedPTs.length} equipos...`);
-                            for (const ptId of selectedPTs) {
-                              await onAgregar(fase._id, ptId, { grupo: grupo || undefined, division: division || undefined });
-                            }
-                            setSelectedPTs([]); setGrupo(''); setDivision('');
-                            setNotice('Equipos agregados exitosamente'); setTimeout(()=> setNotice(''), 1500);
-                            onRefresh?.();
-                          } catch (error) {
-                            setNotice('Error al agregar algunos equipos');
-                          }
+                          void inscribir(selectedPTs);
                         }}
                       >
                         Inscribir {selectedPTs.length > 0 ? `(${selectedPTs.length})` : ''} Selección
                       </button>
                     </div>
                   </div>
+                  {esperan ? (
+                    <AlertaEquiposNuevos
+                      mensaje={esperan.mensaje}
+                      cantidad={esperan.ids.length}
+                      ocupado={inscribiendo}
+                      onSumar={() => void inscribir(esperan.ids, true)}
+                      onEsperar={() => { setEsperan(null); setSelectedPTs([]); }}
+                    />
+                  ) : null}
                 </div>
               </div>
             )}
